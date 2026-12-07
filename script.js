@@ -50,7 +50,11 @@ const HAS_API = !!WORKSPACE_MODE || !!API_BASE;
    endpoint if one is set, else the hosted API, else nothing (pre-launch). */
 const SIGNUP_FORM = !WORKSPACE_MODE && /^https:\/\/[^\s"']+$/.test(SIGNUP_ENDPOINT) ? SIGNUP_ENDPOINT : "";
 const WAITLIST_ENDPOINT = SIGNUP_FORM || (HAS_API ? API_BASE + "/api/waitlist" : "");
-const FEED_PROXY = HAS_API ? API_BASE + "/api/feed" : "";
+/* Without a Resolv server, the public site reads the feed published every 15 minutes by
+   the repository's "Live feed" GitHub Action (scripts/build_site_feed.py): real headlines,
+   the contracts each one is matched to, and venue prices, with the time they were built. */
+const FEED_STATIC = "https://raw.githubusercontent.com/eklaveashah/resolv/live-feed/feed.json";
+const FEED_PROXY = HAS_API ? API_BASE + "/api/feed" : FEED_STATIC;
 const MODEL_STATUS_URL = HAS_API ? API_BASE + "/api/model" : "";
 
 /* The ten terminal views, in the terminal's own nav order. Links are
@@ -544,7 +548,7 @@ function sizeAll() { canvases.forEach(o => { o.size(); o.redraw && o.redraw(); }
   const GDELT = "https://api.gdeltproject.org/api/v2/doc/doc?query=" +
     encodeURIComponent('("Federal Reserve" OR inflation OR Bitcoin OR "S&P 500" OR election OR recession OR CPI)') +
     "&mode=ArtList&format=json&maxrecords=30&sort=datedesc&timespan=24h";
-  const FEED_INTERVAL = 90000, RETRY_INTERVAL = 20000, FEED_SHOW = 6;
+  const FEED_INTERVAL = 90000, RETRY_INTERVAL = 20000, FEED_SHOW = 8;
   const POS = ["cool", "cools", "cooler", "softer", "ease", "eases", "easing", "cut", "cuts", "beat", "beats", "surge", "gain", "gains", "rally", "record", "rise", "rises", "climb", "strong", "rebound", "optimism", "approve", "tops", "inflow", "upgrade", "clears"];
   const NEG = ["hawkish", "hotter", "sticky", "miss", "misses", "fall", "falls", "drop", "drops", "slump", "delay", "stall", "fear", "fears", "risk", "warn", "weak", "decline", "concern", "shutdown", "dissent", "reject", "downgrade", "plunge"];
   const toneOf = t => {
@@ -588,8 +592,8 @@ function sizeAll() { canvases.forEach(o => { o.size(); o.redraw && o.redraw(); }
       const lean = a.tone > 0 ? "up" : a.tone < 0 ? "down" : "flat";   // zero tone is neutral, not positive
       return `<div class="feed-row tone-${lean}${i === selIdx ? " sel" : ""}" data-i="${i}" tabindex="0" role="button" aria-pressed="${i === selIdx}"><div style="min-width:0">
         <${tag}${href} class="ft">${esc(a.title)}</${tag}>
-        <div class="fm">${esc(a.domain)} · <span class="ago">${esc(timeAgo(a.ts))}</span></div>
-        <span class="cat-chip">topic · ${esc(a.cat)}</span>
+        <div class="fm">${a.official ? '<span class="off-chip">OFFICIAL</span> ' : ""}${esc(a.domain)} · <span class="ago">${esc(timeAgo(a.ts))}</span></div>
+        <span class="cat-chip">${a.links && a.links.length ? `${a.links.length} contract${a.links.length > 1 ? "s" : ""} matched` : "topic · " + esc(a.cat)}</span>
       </div><div class="fs ${lean === "flat" ? "dim" : lean}">${a.tone > 0 ? "+" : ""}${a.tone.toFixed(2)}</div></div>`;
     }).join("");
     [...$("feedRows").children].forEach(row => {
@@ -616,8 +620,15 @@ function sizeAll() { canvases.forEach(o => { o.size(); o.redraw && o.redraw(); }
     const pos = a.tone > 0, neg = a.tone < 0;
     const pct = Math.round(((a.tone + 1) / 2) * 100);
     const live = marketsAreLive();
-    const list = a.cat === "General" ? [] : marketRows().filter(m => m.cat === a.cat).slice(0, 3);
-    const rows = list.length
+    const matched = Array.isArray(a.links) && a.links.length > 0;
+    const list = matched ? [] : a.cat === "General" ? [] : marketRows().filter(m => m.cat === a.cat).slice(0, 3);
+    const rows = matched
+      ? a.links.map((m, i) => {
+          const q = m.url ? `<a class="imp-q" href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">${esc(m.q)}</a>` : `<span class="imp-q">${esc(m.q)}</span>`;
+          const mv = m.move == null || Math.abs(m.move) < 0.005 ? "" : `<span class="imp-mv ${m.move > 0 ? "up" : "down"}">${m.move > 0 ? "▲" : "▼"}${Math.abs(Math.round(m.move * 100))}</span>`;
+          return `<div class="imp-row imp-match" style="--i:${i}"><span class="imp-venue">${esc(m.v)}</span><span class="imp-qwrap">${q}<span class="imp-why">${esc(m.why || "matched by wording")} · relevance ${m.score.toFixed(2)}</span></span><b class="mono">${(Math.round(m.p * 10) / 10)}¢${mv}</b></div>`;
+        }).join("")
+      : list.length
       ? list.map(m => `<div class="imp-row"><span class="imp-venue">${esc(m.v)}</span><span class="imp-q">${esc(m.q)}</span><b class="mono">${m.p}¢</b></div>`).join("")
       : `<div class="imp-row imp-none">No ${live ? "contract in the current feed" : "sample contract"} shares this headline's topic, so nothing is linked.</div>`;
     const quotes = !live ? "sample contracts" : LIVE_FRESH ? "live exchange quotes" : "cached exchange quotes";
@@ -630,9 +641,11 @@ function sizeAll() { canvases.forEach(o => { o.size(); o.redraw && o.redraw(); }
       <div class="imp-label">Our read of the headline · word tone</div>
       <div class="tone-meter"><i class="tm-needle" style="left:${pct}%"></i></div>
       <div class="tm-legend"><span>negative</span><b class="${pos ? "up" : neg ? "down" : "dim"}">reads ${pos ? "positive" : neg ? "negative" : "neutral"} · ${pos ? "+" : ""}${a.tone.toFixed(2)}</b><span>positive</span></div>
-      <div class="imp-label">Contracts on the same topic <span class="imp-cat">${esc(a.cat)}</span></div>
+      <div class="imp-label">${matched ? "Contracts this headline is matched to" : "Contracts on the same topic"} <span class="imp-cat">${esc(matched ? "matched" : a.cat)}</span></div>
       ${rows}
-      <p class="imp-note">Live headline, ${quotes}, linked by topic for context only. Tone is not the direction of any one contract, so a headline moves no live price until contract-specific evidence is validated.</p>
+      <p class="imp-note">${matched
+        ? `Matched by shared names, wording and topic, with ${quotes}. Relevance is not a prediction: nothing here says the headline moved, or will move, any price.`
+        : `Live headline, ${quotes}, linked by topic for context only. Tone is not the direction of any one contract, so a headline moves no live price until contract-specific evidence is validated.`}</p>
       ${cta}`;
     host.classList.remove("flash");
     void host.offsetWidth;   // restart the update flash
@@ -650,13 +663,28 @@ function sizeAll() { canvases.forEach(o => { o.size(); o.redraw && o.redraw(); }
      but it fails for anyone sharing a rate-limited one, and it can never
      reach the exchanges. */
   async function fetchProxy(signal) {
-    const res = await fetch(FEED_PROXY, { signal, cache: "no-store" });
+    const url = FEED_PROXY === FEED_STATIC ? FEED_PROXY + "?v=" + Math.floor(Date.now() / 60000) : FEED_PROXY;
+    const res = await fetch(url, { signal, cache: "no-store" });
     if (res.status === 429) throw Object.assign(new Error("rate limited"), { rate: true });
     if (!res.ok) throw new Error("HTTP " + res.status);
     const d = await res.json();
     if (!d || typeof d !== "object") throw new Error("bad feed payload");
     if (d.error) throw new Error(d.detail || d.error);
     const markets = Array.isArray(d.markets) ? d.markets : [];
+    if (typeof d.generatedAt === "number") {
+      /* A published file: its age is measured from when it was built. Quotes up to 25 min old
+         count as current (the file is rebuilt every 15 min); older ones are labelled CACHED with
+         their age, and a file over 3 h old is treated as stale. */
+      const age = Math.max(0, (Date.now() - d.generatedAt) / 1000);
+      for (const k of ["poly", "kalshi"]) {
+        const v = d.sources && d.sources[k];
+        if (v && v.status === "live" && typeof v.fetchedAt === "number") {
+          v.ageSeconds = Math.max(0, (Date.now() - v.fetchedAt) / 1000);
+          v.status = v.ageSeconds <= 1500 ? "live" : "stale";
+        }
+      }
+      d.stale = age > 10800; d.ageSeconds = age;
+    }
     const news = d.sources && typeof d.sources === "object" && d.sources.news && typeof d.sources.news === "object" ? d.sources.news : {};
     return {
       articles: Array.isArray(d.news) ? d.news : [],
@@ -722,6 +750,7 @@ function sizeAll() { canvases.forEach(o => { o.size(); o.redraw && o.redraw(); }
       v: String(m.venue || "").toUpperCase().slice(0, 12),
       q: String(m.question || "").toUpperCase().slice(0, 58),
       p: Math.round(Number(m.priceCents)),
+      d: typeof m.move24h === "number" && Math.abs(m.move24h) >= 0.005 ? Math.round(m.move24h * 100) : undefined,
       cat: categorize(m.question)
     })).filter(m => m.q && m.p > 0 && m.p < 100);
     const badge = $("tapeBadge"), note = $("tapeNote"), ib = $("impactBadge");
@@ -771,8 +800,16 @@ function sizeAll() { canvases.forEach(o => { o.size(); o.redraw && o.redraw(); }
     let ts = null;
     const m = String(a.seendate || "").match(/(\d{4})(\d{2})(\d{2})T?(\d{2})(\d{2})(\d{2})/);
     if (m) ts = Date.parse(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}Z`);
+    if (typeof a.ts === "number" && a.ts > 0) ts = a.ts;
     const title = String(a.title).slice(0, 240);   // cap external strings
-    return { title, domain: String(a.domain || "source").slice(0, 80), url: safeUrl(a.url), ts, tone: toneOf(title), cat: categorize(title) };
+    const links = (Array.isArray(a.links) ? a.links : []).slice(0, 4).map(l => ({
+      v: String(l.venue || "").toUpperCase().slice(0, 12), q: String(l.question || "").slice(0, 120),
+      p: Number(l.priceCents), score: Number(l.score) || 0, url: safeUrl(l.url),
+      why: (Array.isArray(l.reasons) ? l.reasons : []).slice(0, 2).map(r => String(r).slice(0, 90)).join(" · "),
+      move: typeof l.move24h === "number" ? l.move24h : null
+    })).filter(l => l.q && l.p >= 0 && l.p <= 100);
+    return { title, domain: String(a.domain || "source").slice(0, 80), url: safeUrl(a.url), ts, tone: toneOf(title), cat: categorize(title),
+             official: !!a.official, links };
   };
   const newest = (x, y) => (Number.isFinite(y.ts) ? y.ts : -1) - (Number.isFinite(x.ts) ? x.ts : -1);
 

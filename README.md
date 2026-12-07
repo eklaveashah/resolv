@@ -49,6 +49,14 @@ docker build -t resolv . && docker run -p 8000:8000 -e RESOLV_ALLOWED_HOSTS=loca
 
 Configuration is via environment variables; see [`.env.example`](.env.example).
 
+## Website live feed
+
+The public site (resolvterminal.com, GitHub Pages) has no server, so the **Live feed** workflow
+(`.github/workflows/live-feed.yml`) runs `scripts/build_site_feed.py` every 15 minutes and publishes
+`feed.json` (headlines matched to contracts, venue prices, build time) as the single commit on the
+`live-feed` branch. The site reads it from raw.githubusercontent.com and labels its age; if it is
+unreachable the page falls back to the public GDELT wire and says so.
+
 ## Repository layout
 
 ```

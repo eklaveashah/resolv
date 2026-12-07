@@ -7,7 +7,7 @@
      connect-src must stay identical in index.html, methodology.html, 404.html
      and _headers. If you set API_ORIGIN in script.js, add that origin to all
      four, or the browser will block the feed and the signup POST. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-tHd4qJ0R/vQfI0CbRTiL3XGSi+Tun7VhOcDbx08aLKA='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.gdeltproject.org https://formspree.io; base-uri 'none'; form-action 'self'; object-src 'none'; frame-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-tHd4qJ0R/vQfI0CbRTiL3XGSi+Tun7VhOcDbx08aLKA='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.gdeltproject.org https://formspree.io https://raw.githubusercontent.com; base-uri 'none'; form-action 'self'; object-src 'none'; frame-src 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Resolv · The Intelligence Layer for Prediction Markets</title>
 <meta name="description" content="Resolv puts the news wire, Kalshi and Polymarket on one screen, links each story to the contracts it may touch, and shows where the evidence and the market disagree, or says plainly when it can't tell. 14 days free.">
@@ -123,7 +123,7 @@
 <section class="strip">
   <div class="wrap strip-grid">
     <div class="strip-item rv"><b class="accent">2</b><span>exchanges in one place</span></div>
-    <div class="strip-item rv"><b class="up">Every 90s</b><span>headlines refreshed on this page</span></div>
+    <div class="strip-item rv"><b class="up">Every 15 min</b><span>headlines matched to contracts, republished</span></div>
     <div class="strip-item rv"><b>5</b><span>stages from headline to risk ceiling</span></div>
     <div class="strip-item rv"><b class="warn">14 days</b><span>free, no card</span></div>
   </div>
@@ -357,7 +357,7 @@
     <div class="section-head rv">
       <p class="kicker">Live data</p>
       <h2 class="statement sm">News breaks. We read it.</h2>
-      <p class="lede">Real headlines, loading in your browser as you read, each one scored for tone and linked by topic to the contracts it may touch. Pick any headline to see our read.</p>
+      <p class="lede">Real headlines from the Federal Reserve, SEC, CFTC, the White House and major outlets, each matched to the Kalshi and Polymarket contracts it concerns, with their prices. Pick any headline to see what it touches.</p>
     </div>
     <div class="wire rv">
       <div class="feed">
@@ -381,7 +381,7 @@
         </div>
       </aside>
     </div>
-    <p class="fine rv">Headlines are live from the public wire; the score is a simple word-tone reading of each one, not the direction of any particular contract. Market labels say whether you are seeing live exchange quotes (with the time the server fetched them), cached quotes (with their age) or sample contracts. Source outages are shown explicitly. <a href="methodology.html#evidence">How evidence moves a price →</a> <a class="ws-view" data-workspace-view="news" hidden>Open the News wire view ↗</a></p>
+    <p class="fine rv">Headlines and prices are rebuilt every 15 minutes by the same pipeline that powers the terminal and published as one file every visitor shares; the labels show how old it is. Matches are relevance (shared names, wording, topic), never a prediction, and the tone score is a simple word reading, not the direction of any contract. If the file cannot be reached, the page falls back to the public GDELT wire and says so. <a href="methodology.html#evidence">How evidence moves a price →</a> <a class="ws-view" data-workspace-view="news" hidden>Open the News wire view ↗</a></p>
   </div>
 </section>
 
