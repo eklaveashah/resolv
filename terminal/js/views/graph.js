@@ -14,7 +14,8 @@ const R_RIM = 1000;
 export function render(root) {
   const S = {
     data: null, nodes: [], byId: new Map(), edges: [], adj: new Map(), layout: "orbit",
-    cam: { k: 1, x: 0, y: 0 }, fitK: 1, sel: null, hover: null, q: "", hiddenKinds: new Set(), topic: null,
+    cam: { k: 1, x: 0, y: 0 }, goal: null, fitK: 1, sel: null, hover: null, q: "", hiddenKinds: new Set(), topic: null,
+    legendClosed: (() => { try { return localStorage.getItem("resolv:gx-legend") !== "open"; } catch { return true; } })(),
     pulses: [], animUntil: 0, fly: null, tour: null, drag: null, W: 0, H: 0,
   };
   const ctl = new AbortController();
@@ -26,12 +27,50 @@ export function render(root) {
   const legend = h("div", { class: "gx-legend" });
   const counters = h("div", { class: "gx-counters" });
   const inspector = h("aside", { class: "gx-inspector", "aria-live": "polite" });
-  const stage = h("div", { class: "gx-stage" }, canvas, tip, legend, mini, h("div", { class: "gx-zoom" },
-    h("button", { class: "btn sm", type: "button", "aria-label": "Zoom in", onclick: () => zoomBy(1.4) }, "+"),
-    h("button", { class: "btn sm", type: "button", "aria-label": "Zoom out", onclick: () => zoomBy(1 / 1.4) }, "−"),
-    h("button", { class: "btn sm", type: "button", onclick: () => fit(true) }, "Fit")));
+  const zSlider = h("input", { type: "range", min: 0, max: 1000, value: 0, class: "gx-zslider", "aria-label": "Zoom" });
+  const zPct = h("span", { class: "gx-zpct mono" }, "100%");
+  const focusBtn = h("button", { class: "btn sm", type: "button", disabled: true, title: "Frame the selected mark and its connections", onclick: () => S.sel && focusNode(S.sel) }, "Focus");
+  zSlider.addEventListener("input", () => {
+    const rel = Math.exp(Math.log(K_MIN) + (Number(zSlider.value) / 1000) * (Math.log(K_MAX) - Math.log(K_MIN)));
+    zoomAt((S.fitK * rel) / (S.goal || S.cam).k);
+  });
+  const hud = h("div", { class: "gx-zoom" },
+    h("button", { class: "btn sm", type: "button", "aria-label": "Zoom out", title: "Zoom out (−)", onclick: () => zoomBy(1 / 1.5) }, "−"),
+    zSlider,
+    h("button", { class: "btn sm", type: "button", "aria-label": "Zoom in", title: "Zoom in (+)", onclick: () => zoomBy(1.5) }, "+"),
+    zPct,
+    h("button", { class: "btn sm", type: "button", title: "Show the whole board (F)", onclick: () => fit(true) }, "Fit"),
+    focusBtn);
+  const hint = h("div", { class: "gx-hint", role: "note" },
+    h("span", null, "Drag or two-finger scroll to move · Pinch or ⌘ + scroll to zoom · Double-click to zoom in · Click a mark for details · F to fit"),
+    h("button", { type: "button", "aria-label": "Dismiss", onclick: () => { hideHint(true); } }, "×"));
+  function hideHint(forever) {
+    if (forever) { try { localStorage.setItem("resolv:gx-hint", "1"); } catch { /* ignore */ } }
+    if (forever || S.hintSeen) hint.classList.add("gone");
+    S.hintSeen = true;
+  }
+  try { if (localStorage.getItem("resolv:gx-hint")) hint.classList.add("gone"); } catch { /* ignore */ }
+  function updateHud() {
+    if (!S.fitK) return;
+    const rel = S.cam.k / S.fitK;
+    zPct.textContent = `${Math.round(rel * 100)}%`;
+    if (document.activeElement !== zSlider) zSlider.value = String(Math.round(((Math.log(rel) - Math.log(K_MIN)) / (Math.log(K_MAX) - Math.log(K_MIN))) * 1000));
+  }
+  const stage = h("div", { class: "gx-stage" }, canvas, tip, legend, mini, hud, hint);
   const search = h("input", { class: "inp", type: "search", placeholder: "Search the graph…", style: { width: "220px" }, "aria-label": "Search the graph" });
-  search.addEventListener("input", () => { S.q = search.value.trim().toLowerCase(); draw(); });
+  const qCount = h("span", { class: "dim small mono" });
+  search.addEventListener("input", () => {
+    S.q = search.value.trim().toLowerCase();
+    const m = S.q ? S.nodes.filter((n) => isVisible(n) && matches(n)) : [];
+    qCount.textContent = S.q ? `${m.length} match${m.length === 1 ? "" : "es"}${m.length ? " · Enter to show" : ""}` : "";
+    draw();
+  });
+  search.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      const m = S.nodes.filter((n) => isVisible(n) && matches(n));
+      if (m.length === 1) { select(m[0], false); focusNode(m[0]); } else if (m.length) fitNodes(m, 6);
+    } else if (e.key === "Escape") { search.value = ""; S.q = ""; qCount.textContent = ""; draw(); }
+  });
   const layoutSeg = h("div", { class: "seg", role: "group", "aria-label": "Layout" }, [["orbit", "Orbit"], ["constellation", "Constellation"]].map(([k, l]) =>
     h("button", { type: "button", class: k === S.layout ? "on" : "", onclick: (e) => { setLayout(k); layoutSeg.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b === e.target)); } }, l)));
   const tourBtn = h("button", { class: "btn", type: "button", onclick: () => tourStep() }, "Tour ▸");
@@ -42,7 +81,8 @@ export function render(root) {
     h("div", { class: "page-head", style: { marginBottom: "10px" } }, h("div", null, h("h1", null, "Evidence graph"),
       h("div", { class: "sub" }, "The live board as a picture: contracts, the event families they belong to, the headlines matched to them and the names they share. Nothing here is modelled; links are relevance, not weight.")),
       h("div", { class: "row", style: { marginLeft: "auto" } }, asOf)),
-    h("div", { class: "gx-toolbar" }, layoutSeg, search, tourBtn, traceBtn, h("span", { class: "grow" }), counters),
+    h("div", { class: "gx-toolbar" }, layoutSeg, search, qCount, h("span", { class: "grow" }), tourBtn, traceBtn),
+    counters,
     h("div", { class: "gx-wrap" }, stage, inspector));
   paintInspector();
 
@@ -181,32 +221,53 @@ export function render(root) {
     canvas.getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0);
   }
   const visibleNodes = () => S.nodes.filter(isVisible);
-  function bounds(ns) {
+  function bounds(ns, pad = S.layout === "orbit" ? 250 : 80) {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     ns.forEach((n) => { x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y); x1 = Math.max(x1, n.x); y1 = Math.max(y1, n.y); });
-    const pad = S.layout === "orbit" ? 250 : 80;
     return { x0: x0 - pad, y0: y0 - pad, x1: x1 + pad, y1: y1 + pad };
   }
+  // Zoom is expressed relative to the fitted view (100% = whole board on screen).
+  const K_MIN = 0.6, K_MAX = 24;
+  const clampK = (k) => Math.max(S.fitK * K_MIN, Math.min(S.fitK * K_MAX, k));
   function fit(animate) {
     const ns = visibleNodes();
     if (!ns.length || !S.W) return;
     const b = bounds(ns);
-    const k = Math.min(S.W / (b.x1 - b.x0), S.H / (b.y1 - b.y0));
-    S.fitK = k;
-    const target = { k, x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2 };
-    animate ? flyTo(target) : (S.cam = target, draw());
+    S.fitK = Math.min(S.W / (b.x1 - b.x0), S.H / (b.y1 - b.y0));
+    const target = { k: S.fitK, x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2 };
+    if (animate) flyTo(target); else { S.cam = { ...target }; S.goal = { ...target }; draw(); }
   }
-  function flyTo(t, ms = 650) {
-    S.fly = { from: { ...S.cam }, to: t, t0: performance.now(), ms };
+  function fitNodes(ns, maxRel = 6) {
+    ns = ns.filter(Boolean);
+    if (!ns.length || !S.W) return;
+    const b = bounds(ns, 70);
+    const k = clampK(Math.min(S.W / (b.x1 - b.x0), S.H / (b.y1 - b.y0), S.fitK * maxRel));
+    flyTo({ k, x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2 });
+  }
+  function flyTo(t, ms = 600) {
+    S.goal = { k: t.k, x: t.x, y: t.y };
+    S.fly = { from: { ...S.cam }, to: { ...S.goal }, t0: performance.now(), ms };
     kick(ms + 50);
   }
-  function focusNode(n, kMin = 2.2) {
-    flyTo({ k: Math.max(S.cam.k, S.fitK * kMin), x: n.x, y: n.y });
+  const neighborsOf = (n) => (S.adj.get(n.id) || []).map((e) => (e.a === n ? e.b : e.a)).filter(isVisible);
+  function focusNode(n) { fitNodes([n, ...neighborsOf(n)], n.kind === "contract" ? 7 : 5); }
+  // Smooth zoom toward a screen point: the world point under (cx, cy) stays put.
+  function zoomAt(f, cx = S.W / 2, cy = S.H / 2, smooth = true) {
+    const base = S.goal || S.cam;
+    const k = clampK(base.k * f);
+    const wx = base.x + (cx - S.W / 2) / base.k, wy = base.y + (cy - S.H / 2) / base.k;
+    S.fly = null;
+    S.goal = { k, x: wx - (cx - S.W / 2) / k, y: wy - (cy - S.H / 2) / k, anchor: { cx, cy, wx, wy } };
+    if (!smooth) S.cam = { k: S.goal.k, x: S.goal.x, y: S.goal.y };
+    kick(500);
   }
-  function zoomBy(f, cx = S.W / 2, cy = S.H / 2) {
-    const k = Math.max(S.fitK * 0.9, Math.min(S.fitK * 16, S.cam.k * f));
-    const wx = S.cam.x + (cx - S.W / 2) / S.cam.k, wy = S.cam.y + (cy - S.H / 2) / S.cam.k;
-    S.cam = { k, x: wx - (cx - S.W / 2) / k, y: wy - (cy - S.H / 2) / k };
+  const zoomBy = (f) => zoomAt(f);
+  function panBy(dx, dy) {
+    S.fly = null;
+    const wx = dx / S.cam.k, wy = dy / S.cam.k;
+    S.cam = { ...S.cam, x: S.cam.x + wx, y: S.cam.y + wy };
+    const g0 = S.goal || S.cam;
+    S.goal = { k: g0.k, x: g0.x + wx, y: g0.y + wy };
     draw();
   }
   const toScreen = (n) => [(n.x - S.cam.x) * S.cam.k + S.W / 2, (n.y - S.cam.y) * S.cam.k + S.H / 2];
@@ -235,14 +296,25 @@ export function render(root) {
   function kick(ms) { S.animUntil = Math.max(S.animUntil, performance.now() + ms); if (!raf) raf = requestAnimationFrame(frame); }
   function frame(now) {
     raf = 0;
+    let moving = false;
     if (S.fly) {
       const t = Math.min(1, (now - S.fly.t0) / S.fly.ms), e = 1 - Math.pow(1 - t, 3);
       const { from, to } = S.fly;
       S.cam = { k: from.k * Math.pow(to.k / from.k, e), x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e };
       if (t >= 1) S.fly = null;
+      moving = true;
+    } else if (S.goal) {
+      const g0 = S.goal, c = S.cam;
+      const k = c.k * Math.pow(g0.k / c.k, 0.3);
+      let x, y;
+      if (g0.anchor) { const a = g0.anchor; x = a.wx - (a.cx - S.W / 2) / k; y = a.wy - (a.cy - S.H / 2) / k; }
+      else { x = c.x + (g0.x - c.x) * 0.3; y = c.y + (g0.y - c.y) * 0.3; }
+      const done = Math.abs(Math.log(g0.k / k)) < 0.002 && Math.abs(g0.x - x) * k < 0.5 && Math.abs(g0.y - y) * k < 0.5;
+      S.cam = done ? { k: g0.k, x: g0.x, y: g0.y } : { k, x, y };
+      moving = !done;
     }
     draw(now);
-    if (now < S.animUntil || S.fly || S.pulses.length) raf = requestAnimationFrame(frame);
+    if (moving || now < S.animUntil || S.pulses.length) raf = requestAnimationFrame(frame);
   }
 
   function draw(now = performance.now()) {
@@ -312,7 +384,6 @@ export function render(root) {
       g.globalAlpha = 1;
     }
     // nodes
-    const labelK = 1.1;
     for (const n of S.nodes) {
       if (!isVisible(n)) continue;
       const al = alphaOf(n); g.globalAlpha = al;
@@ -321,18 +392,63 @@ export function render(root) {
       else if (n.kind === "event") drawHex(g, n, k, sel || hov);
       else if (n.kind === "headline") drawSquare(g, n, k, sel || hov);
       else if (n.kind === "name") drawDiamond(g, n, k, sel || hov);
-      // Contracts sit shoulder to shoulder on the rim: label them only when hovered, selected or zoomed far in.
-      const showLabel = sel || hov || (n.kind !== "contract" && ((al === 1 && focus) || k > labelK * S.fitK * 2.2 || (S.q && matches(n) && al === 1)))
-        || k > S.fitK * 5;
-      if (showLabel) {
-        g.fillStyle = n.kind === "headline" ? "#d7dde4" : "#e9ebee"; g.font = `${n.kind === "event" ? 600 : 500} ${11.5 / k}px ${css("--sans")}`;
-        const txt = (n.label || "").length > 64 ? n.label.slice(0, 63) + "…" : n.label;
-        g.fillText(txt, n.x + 14 / Math.sqrt(k) + 6, n.y + 4 / k);
-      }
     }
     g.globalAlpha = 1;
     g.restore();
+    drawLabels(focus);
     drawMini();
+    updateHud();
+  }
+
+  // Screen-space labels, placed by priority with collision avoidance, so they never pile up.
+  function drawLabels(focus) {
+    const g = canvas.getContext("2d");
+    const rel = S.cam.k / S.fitK;
+    const cands = [];
+    for (const n of S.nodes) {
+      if (!isVisible(n)) continue;
+      const inFocus = focus ? focus.has(n.id) : true;
+      const isMatch = S.q && matches(n);
+      if (S.q && !isMatch && !(focus && focus.has(n.id))) continue;
+      if (focus && !inFocus) continue;
+      let p;
+      if (n === S.sel) p = 1000; else if (n === S.hover) p = 950;
+      else if (focus && inFocus) p = 600;
+      else if (isMatch) p = 500;
+      else if (n.kind === "event") { if (rel < 1.15) continue; p = 300 + n.n; }
+      else if (n.kind === "name") { if (rel < 1.6) continue; p = 220 + n.n_headlines + n.n_contracts; }
+      else if (n.kind === "headline") { if (rel < 2.2) continue; p = 200 + (S.adj.get(n.id) || []).length; }
+      else { if (rel < 3.2) continue; p = 100 + Math.log10(1 + (n.vol || 0)); }
+      const [sx, sy] = toScreen(n);
+      if (sx < -40 || sy < -20 || sx > S.W + 40 || sy > S.H + 20) continue;
+      cands.push({ n, p, sx, sy });
+    }
+    cands.sort((a, b) => b.p - a.p);
+    // Overlays (legend, minimap, zoom bar, hint) are obstacles: labels never hide under them.
+    const sr = stage.getBoundingClientRect();
+    const placed = [legend, mini, hud, hint].filter((el) => !el.classList.contains("gone") && el.offsetParent).map((el) => {
+      const r = el.getBoundingClientRect();
+      return { x: r.left - sr.left - 4, y: r.top - sr.top - 4, w: r.width + 8, h: r.height + 8 };
+    });
+    const overlaps = (r) => placed.some((q) => r.x < q.x + q.w && r.x + r.w > q.x && r.y < q.y + q.h && r.y + r.h > q.y);
+    let drawn = 0;
+    for (const c of cands) {
+      if (drawn >= 140) break;
+      const n = c.n, big = c.p >= 950;
+      g.font = `${n.kind === "event" || big ? 600 : 500} ${big ? 12.5 : 11.5}px ${css("--sans")}`;
+      let txt = n.kind === "contract" ? `${n.label} · ${Math.round((n.prob || 0) * 100)}¢` : n.label || "";
+      const max = big ? 90 : 54;
+      if (txt.length > max) txt = txt.slice(0, max - 1) + "…";
+      const w = g.measureText(txt).width + 12, hgt = big ? 20 : 18, off = Math.max(10, (n.r || 9) * S.cam.k) + 6;
+      let r = { x: c.sx + off, y: c.sy - hgt / 2, w, h: hgt };
+      if (r.x + w > S.W - 4 || overlaps(r)) { const l = { x: c.sx - off - w, y: r.y, w, h: hgt }; if (l.x > 4 && !overlaps(l)) r = l; else if (!big) continue; }
+      placed.push(r); drawn++;
+      g.fillStyle = big ? "rgba(18,22,27,.95)" : "rgba(7,9,11,.78)";
+      g.strokeStyle = big ? css("--accent-line") : "rgba(255,255,255,.06)"; g.lineWidth = 1;
+      g.beginPath(); g.roundRect(r.x, r.y, r.w, r.h, 4); g.fill(); g.stroke();
+      g.fillStyle = n.kind === "headline" ? "#c9d3dd" : "#e9ebee"; g.textBaseline = "middle";
+      g.fillText(txt, r.x + 6, r.y + r.h / 2 + 0.5); g.textBaseline = "alphabetic";
+    }
   }
 
   function drawRing(g, n, k, hi) {
@@ -408,24 +524,52 @@ export function render(root) {
     }
     return best;
   }
-  canvas.addEventListener("wheel", (e) => { e.preventDefault(); const r = canvas.getBoundingClientRect(); zoomBy(Math.exp(-e.deltaY * 0.0016), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
-  canvas.addEventListener("mousedown", (e) => {
-    const r = canvas.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
-    const n = hit(px, py);
-    S.drag = { px, py, cam: { ...S.cam }, node: S.layout === "constellation" ? n : null, moved: false };
-  });
-  window.addEventListener("mousemove", onMove);
-  window.addEventListener("mouseup", onUp);
-  function onMove(e) {
-    const r = canvas.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
-    if (S.drag) {
-      const dx = px - S.drag.px, dy = py - S.drag.py;
-      if (Math.abs(dx) + Math.abs(dy) > 3) S.drag.moved = true;
-      if (S.drag.node) { S.drag.node.x += (e.movementX || 0) / S.cam.k; S.drag.node.y += (e.movementY || 0) / S.cam.k; S.drag.node.pinned = true; }
-      else S.cam = { ...S.drag.cam, x: S.drag.cam.x - dx / S.cam.k, y: S.drag.cam.y - dy / S.cam.k };
-      draw(); return;
+  const local = (e) => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  // Trackpads send two-finger scrolls as wheel events and pinches as ctrl+wheel. Scroll pans,
+  // pinch (or ⌘/Ctrl + scroll) zooms; a notched mouse wheel zooms.
+  canvas.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const [px, py] = local(e);
+    const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? S.H : 1;
+    const dx = e.deltaX * unit, dy = e.deltaY * unit;
+    const pinch = e.ctrlKey || e.metaKey;
+    const notched = !pinch && e.deltaX === 0 && (e.deltaMode !== 0 || (Math.abs(e.deltaY) >= 40 && Number.isInteger(e.deltaY)));
+    if (pinch) zoomAt(Math.exp(-dy * 0.011), px, py, false);
+    else if (notched || S.wheelZooms) zoomAt(Math.exp(-Math.sign(dy) * Math.min(Math.abs(dy), 120) * 0.0028), px, py, true);
+    else panBy(dx, dy);
+    hideHint();
+  }, { passive: false });
+
+  const pointers = new Map();
+  canvas.addEventListener("pointerdown", (e) => {
+    canvas.setPointerCapture(e.pointerId);
+    canvas.focus({ preventScroll: true });
+    const [px, py] = local(e);
+    pointers.set(e.pointerId, { px, py });
+    if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      S.pinch = { d: Math.hypot(a.px - b.px, a.py - b.py) }; S.drag = null; return;
     }
-    if (px < 0 || py < 0 || px > S.W || py > S.H) { if (S.hover) { S.hover = null; tip.style.display = "none"; draw(); } return; }
+    const n = hit(px, py);
+    S.drag = { px, py, lx: px, ly: py, node: S.layout === "constellation" ? n : null, moved: false };
+  });
+  canvas.addEventListener("pointermove", (e) => {
+    const [px, py] = local(e);
+    if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { px, py });
+    if (S.pinch && pointers.size === 2) {
+      const [a, b] = [...pointers.values()], d = Math.hypot(a.px - b.px, a.py - b.py);
+      zoomAt(d / (S.pinch.d || d), (a.px + b.px) / 2, (a.py + b.py) / 2, false); S.pinch.d = d; return;
+    }
+    if (S.drag) {
+      const ddx = px - S.drag.lx, ddy = py - S.drag.ly;
+      S.drag.lx = px; S.drag.ly = py;
+      if (!S.drag.moved && Math.abs(px - S.drag.px) + Math.abs(py - S.drag.py) > 4) { S.drag.moved = true; tip.style.display = "none"; hideHint(); }
+      if (!S.drag.moved) return;
+      canvas.style.cursor = "grabbing";
+      if (S.drag.node) { S.drag.node.x += ddx / S.cam.k; S.drag.node.y += ddy / S.cam.k; S.drag.node.pinned = true; draw(); }
+      else panBy(-ddx, -ddy);
+      return;
+    }
     const n = hit(px, py);
     if (n !== S.hover) { S.hover = n; draw(); }
     canvas.style.cursor = n ? "pointer" : "grab";
@@ -433,23 +577,34 @@ export function render(root) {
       tip.replaceChildren(tipText(n));
       tip.style.display = "block"; tip.style.left = `${Math.min(px + 14, S.W - 300)}px`; tip.style.top = `${Math.max(4, py - 40)}px`;
     } else tip.style.display = "none";
-  }
-  function onUp(e) {
+  });
+  const endPointer = (e) => {
+    pointers.delete(e.pointerId);
+    if (pointers.size < 2) S.pinch = null;
     if (!S.drag) return;
     const d = S.drag; S.drag = null;
-    if (d.moved) return;
-    const r = canvas.getBoundingClientRect();
-    const n = hit(e.clientX - r.left, e.clientY - r.top);
-    select(n, false);
-  }
+    canvas.style.cursor = "grab";
+    if (d.moved || e.type === "pointercancel") return;
+    const [px, py] = local(e);
+    select(hit(px, py), false);
+  };
+  canvas.addEventListener("pointerup", endPointer);
+  canvas.addEventListener("pointercancel", endPointer);
+  canvas.addEventListener("pointerleave", () => { if (S.hover && !S.drag) { S.hover = null; tip.style.display = "none"; draw(); } });
   canvas.addEventListener("dblclick", (e) => {
-    const r = canvas.getBoundingClientRect(), n = hit(e.clientX - r.left, e.clientY - r.top);
-    if (n) { select(n, false); focusNode(n, 3.5); } else { select(null); fit(true); }
+    const [px, py] = local(e), n = hit(px, py);
+    if (n) { select(n, false); focusNode(n); }
+    else zoomAt(e.shiftKey ? 0.5 : 2, px, py, true);
   });
   canvas.addEventListener("keydown", (e) => {
-    if (e.key === "+" || e.key === "=") zoomBy(1.4);
-    else if (e.key === "-") zoomBy(1 / 1.4);
-    else if (e.key.toLowerCase() === "f") { select(null); fit(true); }
+    const step = 90;
+    if (e.key === "+" || e.key === "=") zoomBy(1.5);
+    else if (e.key === "-" || e.key === "_") zoomBy(1 / 1.5);
+    else if (e.key === "ArrowLeft") panBy(-step, 0);
+    else if (e.key === "ArrowRight") panBy(step, 0);
+    else if (e.key === "ArrowUp") panBy(0, -step);
+    else if (e.key === "ArrowDown") panBy(0, step);
+    else if (e.key.toLowerCase() === "f" || e.key === "0") fit(true);
     else if (e.key === "Escape") { select(null); S.tour = null; tourBtn.textContent = "Tour ▸"; }
     else return;
     e.preventDefault();
@@ -464,6 +619,7 @@ export function render(root) {
   function select(n, fly = true) {
     S.sel = n || null;
     traceBtn.disabled = !(n && n.kind === "headline");
+    focusBtn.disabled = !n;
     if (n && fly) focusNode(n);
     paintInspector(); draw();
   }
@@ -502,7 +658,8 @@ export function render(root) {
     const row = (on, label, hint, onclick, swatch) => h("button", { type: "button", class: `gx-leg ${on ? "" : "off"}`, onclick, "aria-pressed": String(on), title: hint || label },
       swatch, h("span", null, label));
     const toggle = h("button", { type: "button", class: "gx-leg-toggle", "aria-expanded": String(!S.legendClosed),
-      onclick: () => { S.legendClosed = !S.legendClosed; paintLegend(); } }, S.legendClosed ? "Legend ▸" : "Legend ▾");
+      onclick: () => { S.legendClosed = !S.legendClosed; try { localStorage.setItem("resolv:gx-legend", S.legendClosed ? "closed" : "open"); } catch { /* ignore */ } paintLegend(); draw(); } },
+      S.legendClosed ? "Legend ▸" : "Legend ▾");
     if (S.legendClosed) { legend.replaceChildren(toggle); return; }
     legend.replaceChildren(toggle,
       h("div", { class: "tiny dim upper" }, "Marks"),
@@ -529,7 +686,7 @@ export function render(root) {
       const hot = S.nodes.filter((x) => x.kind === "headline").map((x) => [x, linksOf(x, "link").length]).sort((a, b) => b[1] - a[1]).slice(0, 6);
       body.push(h("h3", null, "The board"),
         h("p", { class: "small muted" }, S.data.note),
-        h("p", { class: "small muted" }, "Click any mark to inspect it, double-click to fly to it, scroll to zoom, drag to pan. ", h("b", null, "F"), " fits, ", h("b", null, "Esc"), " clears."),
+        h("p", { class: "small muted" }, "Click a mark to inspect it; double-click it (or press ", h("b", null, "Focus"), ") to frame it with its connections. Drag or two-finger scroll to move, pinch or ⌘ + scroll to zoom, double-click empty space to zoom in. ", h("b", null, "F"), " fits, arrows move, ", h("b", null, "Esc"), " clears."),
         crossed.length ? h("div", { class: "gx-sec" }, h("div", { class: "tiny upper", style: { color: "var(--warn)" } }, `Crossed books (${crossed.length})`), ...crossed.map((x) => nodeBtn(x))) : null,
         h("div", { class: "gx-sec" }, h("div", { class: "tiny dim upper" }, "Largest families"), ...big.map((x) => nodeBtn(x, h("span", { class: "dim mono small" }, String(x.n))))),
         h("div", { class: "gx-sec" }, h("div", { class: "tiny dim upper" }, "Most-linked headlines"), ...hot.map(([x, c]) => nodeBtn(x, h("span", { class: "dim mono small" }, String(c))))));
@@ -637,6 +794,5 @@ export function render(root) {
   const timer = setInterval(() => { if (document.visibilityState === "visible" && !S.drag) load(true); }, 60000);
   return () => {
     ctl.abort(); clearInterval(timer); ro.disconnect(); cancelAnimationFrame(raf);
-    window.removeEventListener("mousemove", onMove); window.removeEventListener("mouseup", onUp);
   };
 }
