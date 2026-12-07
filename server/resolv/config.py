@@ -45,7 +45,7 @@ class Settings:
     user_agent: str = os.environ.get("RESOLV_USER_AGENT", "ResolvTerminal/0.2 (+https://resolvterminal.com)")
     # Optional LLM for the research analyst. Absent => deterministic extractive analyst.
     anthropic_api_key: str | None = os.environ.get("ANTHROPIC_API_KEY") or None
-    anthropic_model: str = os.environ.get("RESOLV_ANALYST_MODEL", "claude-sonnet-5-5")
+    anthropic_model: str = os.environ.get("RESOLV_ANALYST_MODEL", "claude-opus-5-5")
     # CORS: comma-separated origins allowed to call the API from a browser.
     cors_origins: tuple[str, ...] = tuple(
         o.strip() for o in os.environ.get("RESOLV_CORS_ORIGINS", "https://resolvterminal.com").split(",") if o.strip()

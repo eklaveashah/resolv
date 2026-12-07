@@ -38,10 +38,12 @@ HOST_POLICY: dict[str, float] = {
     "search.cnbc.com": 1.0,
     "www.cftc.gov": 1.0,
     "home.treasury.gov": 1.0,
+    "www.aljazeera.com": 1.0,
+    "www.whitehouse.gov": 1.0,
     "api.anthropic.com": 0.0,
 }
 
-MAX_BYTES = 8 * 1024 * 1024
+MAX_BYTES = 24 * 1024 * 1024
 
 
 class FetchError(Exception):
