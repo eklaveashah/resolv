@@ -1,5 +1,5 @@
 // Research analyst: questions answered from retrieved market data, news and model output, with citations.
-import { api, dt, errorBox, ext, h, marketHref, mount, panel, store, venueChip, pct } from "../core.js";
+import { api, dt, errorBox, ext, h, marketHref, mount, panel, store, venueChip, pct, pts, dirClass } from "../core.js";
 
 const SUGGEST = [
   "Why has the Fed December decision market moved?",
@@ -56,7 +56,7 @@ export function render(root) {
   const ask = h("button", { class: "btn primary", type: "button" }, "Ask");
   const mode = h("span", { class: "dim small" });
 
-  async function submit(text) {
+  let submit = async function (text) {
     const question = (text || q.value).trim();
     if (question.length < 3) return;
     ask.disabled = true;
@@ -86,7 +86,7 @@ export function render(root) {
     } catch (e) {
       pending.replaceWith(errorBox(e.message));
     } finally { ask.disabled = false; }
-  }
+  };
   ask.addEventListener("click", () => submit());
   q.addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) submit(); });
   const recent = store.get("questions", []);
@@ -105,6 +105,21 @@ export function render(root) {
           h("div", null, "2. Retrieves current quotes, 7-day history, linked articles with observed price changes, dated catalysts, sibling outcomes, related markets, the model estimate and the resolution rules."),
           h("div", null, "3. Composes an answer from those records only. Retrieved article text is treated as untrusted data, never as instructions."),
           h("div", null, "It does not predict outcomes or claim that a headline caused a move."))))));
+  // Before the first question: suggest questions about markets that are moving with linked news right now.
+  const starter = h("div", { class: "a" }, h("div", { class: "tiny dim upper" }, "Moving with the news right now"),
+    h("div", { class: "sk", style: { width: "60%", marginTop: "8px" } }));
+  thread.append(starter);
+  api("/api/markets?has_news=true&sort=move&min_volume_24h=5000&include_play_money=false&one_per_event=true&limit=5").then((d) => {
+    if (!thread.contains(starter)) return;
+    if (!d.items.length) { starter.remove(); return; }
+    starter.replaceChildren(h("div", { class: "tiny dim upper" }, "Moving with the news right now · click to ask"),
+      h("div", { class: "col", style: { gap: "6px", marginTop: "8px" } }, d.items.map((m) => h("button", { class: "gx-item", type: "button",
+        onclick: () => { marketCtx = { market_id: m.id, title: m.title }; paintCtx(); starter.remove(); q.value = "Why has this market moved, and what upcoming events could affect it?"; submit(); } },
+        venueChip(m.venue), h("span", { class: "ellipsis" }, m.title),
+        h("span", { class: `mono small ${dirClass(m.move_24h)}` }, `${pct(m.prob)} · ${pts(m.move_24h)}`)))));
+  }).catch(() => starter.remove());
+  const origSubmit = submit;
+  submit = async (text) => { if (thread.contains(starter)) starter.remove(); return origSubmit(text); };
   if (marketCtx) q.focus();
   return () => {};
 }

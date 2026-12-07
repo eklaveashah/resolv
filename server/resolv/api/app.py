@@ -165,6 +165,7 @@ def list_markets(
     has_news: bool = Query(False),
     min_days_to_close: float = Query(0.0, ge=0, le=3650, description="exclude markets closing sooner (e.g. in-play games)"),
     include_closed: bool = Query(False, description="include markets past their close time but not yet settled"),
+    one_per_event: bool = Query(False, description="keep only the top-ranked market of each event"),
     sort: SortKey = Query("volume_24h"), desc: bool = Query(True),
     limit: int = Query(50, ge=1, le=500), offset: int = Query(0, ge=0, le=100000),
 ):
@@ -221,6 +222,16 @@ def list_markets(
         return 0
     rev = desc if sort != "closing" else True
     rows.sort(key=key, reverse=rev)
+    if one_per_event:
+        seen: set[str] = set()
+        deduped = []
+        for r in rows:
+            ev = r[0].event_id or r[0].id
+            if ev in seen:
+                continue
+            seen.add(ev)
+            deduped.append(r)
+        rows = deduped
     total = len(rows)
     page = rows[offset: offset + limit]
     return {"items": [market_out(m, now, ex) for m, ex in page], "total": total, "as_of": now,

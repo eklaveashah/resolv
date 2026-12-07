@@ -4,8 +4,8 @@ import { marketTable, newsItem, linkRow } from "./common.js";
 
 export function render(root, _p, ctx) {
   const kpis = h("div", { class: "kpis" }, Array.from({ length: 6 }, () => h("div", { class: "kpi" }, h("div", { class: "sk", style: { width: "60%" } }))));
-  const movers = panel("Biggest 24h moves · excl. markets closing within a day", skeleton(), { right: h("a", { class: "btn sm ghost", href: "#/markets" }, "Screener →") });
-  const active = panel("Most active (24h volume, real money)", skeleton());
+  const movers = panel("Biggest 24h moves · one per event", skeleton(), { right: h("a", { class: "btn sm ghost", href: "#/markets" }, "Screener →") });
+  const active = panel("Most active · 24h volume, real money, one per event", skeleton());
   const evs = panel("Developing events", skeleton(), { right: h("a", { class: "btn sm ghost", href: "#/events" }, "All events →") });
   const wire = panel("Linked news", skeleton(), { right: h("a", { class: "btn sm ghost", href: "#/news" }, "Wire →") });
   const cats = panel("Upcoming catalysts · 7 days", skeleton(), { right: h("a", { class: "btn sm ghost", href: "#/calendar" }, "Calendar →") });
@@ -56,10 +56,10 @@ export function render(root, _p, ctx) {
       }
     }).catch(fail(movers));
 
-  api("/api/markets?sort=move&min_volume_24h=25000&max_spread=0.06&min_days_to_close=1&include_play_money=false&limit=12", sig)
+  api("/api/markets?sort=move&min_volume_24h=25000&max_spread=0.06&min_days_to_close=1&include_play_money=false&one_per_event=true&limit=12", sig)
     .then((d) => body(movers, h("div", { class: "panel-b flush" }, d.items.length ? marketTable(d.items, { cols: ["venue", "title", "prob", "move", "vol24", "close"] }) :
       empty("No markets moved more than the filters allow")))).catch(fail(movers));
-  api("/api/markets?sort=volume_24h&include_play_money=false&limit=12", sig)
+  api("/api/markets?sort=volume_24h&include_play_money=false&one_per_event=true&limit=12", sig)
     .then((d) => body(active, h("div", { class: "panel-b flush" }, marketTable(d.items, { cols: ["venue", "title", "prob", "move", "vol24", "close"] })))).catch(fail(active));
   api("/api/events?limit=6", sig).then((d) => body(evs, d.items.length ? h("div", null, d.items.map((e) =>
     h("div", { class: "news-item" },
@@ -70,11 +70,14 @@ export function render(root, _p, ctx) {
       e.markets.length ? h("div", { class: "links" }, e.markets.slice(0, 3).map(linkRow)) : null))) : empty("No events yet"))).catch(fail(evs));
   api("/api/catalysts?days=7&limit=60", sig).then((d) => {
     const rows = d.items.filter((c) => c.t > Date.now() / 1000).slice(0, 12);
-    body(cats, rows.length ? h("div", { class: "panel-b flush" }, h("table", { class: "t" }, h("tbody", null, rows.map((c) =>
-      h("tr", { class: c.market_ids[0] ? "click" : "", onclick: () => c.market_ids[0] && (location.hash = marketHref(c.market_ids[0])) },
-        h("td", { class: "num small", style: { whiteSpace: "nowrap" }, title: dt(c.t) }, `${day(c.t)} ${new Date(c.t * 1000).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}`),
-        h("td", { class: "title" }, h("span", { class: "ellipsis" }, c.title)),
-        h("td", { class: "r" }, c.kind === "official_schedule" ? h("span", { class: "chip accent" }, "OFFICIAL") : venueChip(c.source))))))) : empty("No catalysts in the next 7 days"));
+    body(cats, rows.length ? h("div", { class: "panel-b flush" }, h("div", { class: "cat-list" }, rows.map((c) => {
+      const top = (c.markets || [])[0];
+      return h("a", { class: "cat-row", href: c.market_ids[0] ? marketHref(c.market_ids[0]) : (c.url || "#"), title: dt(c.t) },
+        h("span", { class: "cat-when mono" }, h("b", null, day(c.t).split(",")[0]), new Date(c.t * 1000).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })),
+        h("span", { class: "cat-what" }, h("span", { class: "ellipsis" }, c.title),
+          top ? h("span", { class: "ellipsis dim small" }, `${(top.outcome || top.title).slice(0, 48)} · ${pct(top.prob)}`) : null),
+        c.kind === "official_schedule" ? h("span", { class: "chip accent" }, "FED") : venueChip(c.source));
+    }))) : empty("No catalysts in the next 7 days"));
   }).catch(fail(cats));
 
   const refresh = setInterval(() => { if (document.visibilityState === "visible") render(root, _p, ctx); }, 120000);

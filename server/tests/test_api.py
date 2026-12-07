@@ -138,3 +138,9 @@ def test_crossmarket_never_says_risk_free(client):
     d = client.get("/api/crossmarket").json()
     assert "risk-free" not in str(d["exclusive_groups"] + d["cross_venue"] + d["ladders"]).lower().replace("never risk-free", "")
     assert "not" in d["note"].lower() or "none" in d["note"].lower()
+
+
+def test_one_per_event_keeps_top_market_of_each_event(client):
+    d = client.get("/api/markets", params={"sort": "volume_24h", "one_per_event": "true"}).json()
+    ids = [m["id"] for m in d["items"]]
+    assert "polymarket:2" in ids and "polymarket:1" not in ids and d["total"] == 2

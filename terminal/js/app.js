@@ -69,7 +69,7 @@ function shell() {
     nav.append(h("div", { class: "nav-group" }, group));
     for (const [key, label, href, keys] of items) {
       const idx = NAV_FLAT.findIndex((x) => x[0] === key);
-      const a = h("a", { href, title: `Shortcut: ${keys}` }, h("span", null, label), h("kbd", null, idx < 9 ? String(idx + 1) : keys));
+      const a = h("a", { href, title: `Shortcut: ${keys}` }, h("span", null, label), h("span", { class: "badge", hidden: true }), h("kbd", null, idx < 9 ? String(idx + 1) : keys));
       navLinks[key] = a;
       nav.append(a);
     }
@@ -81,6 +81,23 @@ function shell() {
       search, strip, clock),
     nav, main));
   setInterval(() => { clock.textContent = new Date().toUTCString().slice(17, 25) + " UTC"; }, 1000);
+}
+
+// Sidebar badges: how many markets you watch, and how many cross-market rows are worth a look.
+function setBadge(key, n, warn) {
+  const b = navLinks[key]?.querySelector(".badge");
+  if (!b) return;
+  b.hidden = !n;
+  b.textContent = n > 99 ? "99+" : String(n || "");
+  b.classList.toggle("warn", !!warn);
+}
+async function pollBadges() {
+  try { const w = await api("/api/watchlist"); setBadge("watchlist", w.items.length); } catch { /* ignore */ }
+  try {
+    const c = await api("/api/crossmarket");
+    const n = [...c.cross_venue, ...c.exclusive_groups, ...c.ladders].filter((r) => r.classification === "inconsistent_after_costs_candidate").length;
+    setBadge("cross", n, n > 0);
+  } catch { /* ignore */ }
 }
 
 async function pollHealth() {
@@ -222,3 +239,6 @@ window.addEventListener("hashchange", route);
 route();
 pollHealth();
 setInterval(pollHealth, 20000);
+setTimeout(pollBadges, 1500);
+setInterval(pollBadges, 60000);
+window.addEventListener("hashchange", () => setTimeout(pollBadges, 800));

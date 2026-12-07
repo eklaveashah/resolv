@@ -1,6 +1,15 @@
 // Shared view components.
 import { chg, compact, freshChip, h, marketHref, pct, playChip, probBar, until, venueChip, dt, ago, ext, pts, dirClass } from "../core.js";
 
+// Last seen probability per market, so tables can flash cells whose price changed since the last refresh.
+const lastProb = new Map();
+function flashClass(m) {
+  const prev = lastProb.get(m.id);
+  lastProb.set(m.id, m.prob);
+  if (prev == null || m.prob == null || Math.abs(m.prob - prev) < 0.0005) return "";
+  return m.prob > prev ? "flash-up" : "flash-down";
+}
+
 // Market table. cols: subset of ["venue","title","prob","bid","ask","spread","move","vol24","liq","close","news","fresh","div"]
 export function marketTable(items, { cols = ["venue", "title", "prob", "move", "vol24", "close", "fresh"], sort, onSort, compactRows } = {}) {
   const defs = {
@@ -8,7 +17,7 @@ export function marketTable(items, { cols = ["venue", "title", "prob", "move", "
     title: ["Market", null, (m) => h("td", { class: "title" },
       h("span", { class: "ellipsis", title: m.title }, m.title),
       m.event_title && m.event_title !== m.title && !compactRows ? h("span", { class: "ev ellipsis" }, m.event_title) : null)],
-    prob: ["Prob", "prob", (m) => h("td", { class: "r" }, h("div", { class: "col", style: { gap: "3px", alignItems: "flex-end" } },
+    prob: ["Prob", "prob", (m) => h("td", { class: `r ${flashClass(m)}` }, h("div", { class: "col", style: { gap: "3px", alignItems: "flex-end" } },
       h("span", { class: "prob" }, pct(m.prob)), probBar(m.prob)))],
     bid: ["Bid", null, (m) => h("td", { class: "r num" }, pct(m.bid))],
     ask: ["Ask", null, (m) => h("td", { class: "r num" }, pct(m.ask))],

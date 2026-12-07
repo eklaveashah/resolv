@@ -21,7 +21,8 @@ export function render(root) {
       k("Mark value", money(s.mark_value), "at exit-side quotes"),
       k("EV (market probs)", money(s.ev_market), "≈ 0 minus costs by construction", dirClass(s.ev_market, 0.5)),
       k("EV (your probs)", s.ev_user == null ? "—" : money(s.ev_user), "uses the prob you entered", dirClass(s.ev_user, 0.5)),
-      k("VaR 95 / CVaR 95", `${money(sim.var95)} / ${money(sim.cvar95)}`, "loss, simulated"),
+      k("Worst 5% (VaR / CVaR)", sim.var95 > 0 ? `−${money(sim.var95)} / −${money(sim.cvar95)}`.replace("−-", "−") : "no loss",
+        sim.var95 > 0 ? "simulated loss at the 5th percentile / average beyond it" : "even the worst 5% of paths end at or above zero"),
       k("Max loss / gain", `${money(s.max_loss)} / ${money(s.max_gain)}`, "exact bounds"));
     const rows = h("table", { class: "t" },
       h("thead", null, h("tr", null, ["", "Market", "Side", "Stake", "Entry", "Now", "Contracts", "If YES", "If NO", "EV mkt", "EV you", "Unreal.", ""].map((x, i) => h("th", { class: i > 2 && i < 12 ? "r" : "" }, x)))),
