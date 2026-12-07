@@ -38,7 +38,7 @@ def attach(S, store) -> None:
             pts, _ = await S.markets.history(m, 7 * 86400)
             return [{"t": p.t, "p": p.p} for p in pts]
 
-        S.news = NewsService(store, S.markets.all, hist)
+        S.news = NewsService(store, S.markets.all, hist, market_lookup=S.markets.get)
         S.markets.listeners.append(_relink(S))
     except Exception as e:
         S.news = None

@@ -55,9 +55,11 @@ def parse_fomc(html: str) -> list[dict]:
 
 class NewsService:
     def __init__(self, store: Store, markets_provider: Callable[[], list[Market]],
-                 history_provider: Callable[[str], Awaitable[list[dict]]] | None = None):
+                 history_provider: Callable[[str], Awaitable[list[dict]]] | None = None,
+                 market_lookup: Callable[[str], Market | None] | None = None):
         self.store = store
         self.markets_provider = markets_provider
+        self.market_lookup = market_lookup
         self.history_provider = history_provider
         self._items: dict[str, dict] = {}
         self._links: dict[str, list[dict]] = {}
@@ -81,7 +83,9 @@ class NewsService:
                 self._health[k] = v
         hit = self.store.kv_get("fomc")
         if hit:
-            self._fomc, self._fomc_at = hit
+            value, _stored_at = hit
+            if isinstance(value, list) and len(value) == 2 and isinstance(value[0], list):
+                self._fomc, self._fomc_at = value[0], float(value[1])
 
     # ---- ingestion ------------------------------------------------------------------
     async def _fetch_feed(self, feed) -> list[dict]:
@@ -237,11 +241,19 @@ class NewsService:
         return events
 
     # ---- accessors ------------------------------------------------------------------
-    def _enrich_links(self, links: list[dict], published_at: float | None) -> list[dict]:
+    def _lookup(self) -> Callable[[str], Market | None]:
+        if self.market_lookup is not None:
+            return self.market_lookup
+        mk = {m.id: m for m in self.markets_provider()}
+        return mk.get
+
+    def _enrich_links(self, links: list[dict], published_at: float | None, lookup=None) -> list[dict]:
         out = []
-        mk = {m.id: m for m in self.markets_provider()} if links else {}
+        if not links:
+            return out
+        get = lookup or self._lookup()
         for l in links:
-            m = mk.get(l["market_id"])
+            m = get(l["market_id"])
             if not m:
                 continue
             out.append({**l, "title": m.title, "venue": m.venue, "prob": m.prob,
@@ -312,6 +324,11 @@ class NewsService:
                               for i in e["article_ids"][:5] if i in self._items]
             out.append(d)
         return out
+
+    def search_events(self, q: str, limit: int = 5) -> list[dict]:
+        terms = [t for t in q.lower().split() if t][:8]
+        hits = [e for e in self._events if all(t in e["title"].lower() for t in terms)][:limit]
+        return [{"id": e["id"], "title": e["title"], "n_articles": e["n_articles"], "importance": e["importance"]} for e in hits]
 
     def event(self, event_id: str) -> dict | None:
         e = next((x for x in self._events if x["id"] == event_id), None)

@@ -159,6 +159,8 @@ def list_markets(
     closes_within_days: float | None = Query(None, gt=0, le=3650),
     include_play_money: bool = Query(True),
     has_news: bool = Query(False),
+    min_days_to_close: float = Query(0.0, ge=0, le=3650, description="exclude markets closing sooner (e.g. in-play games)"),
+    include_closed: bool = Query(False, description="include markets past their close time but not yet settled"),
     sort: SortKey = Query("volume_24h"), desc: bool = Query(True),
     limit: int = Query(50, ge=1, le=500), offset: int = Query(0, ge=0, le=100000),
 ):
@@ -187,6 +189,10 @@ def list_markets(
             continue
         mv = (m.prob - m.prev_prob_24h) if m.prev_prob_24h is not None else None
         if min_move > 0 and (mv is None or abs(mv) < min_move):
+            continue
+        if m.close_time and not include_closed and m.close_time < now:
+            continue
+        if min_days_to_close and (not m.close_time or m.close_time - now < min_days_to_close * 86400):
             continue
         if closes_within_days is not None and (not m.close_time or not (now < m.close_time <= now + closes_within_days * 86400)):
             continue
@@ -294,10 +300,7 @@ def search(q: str = Query(..., min_length=1, max_length=120), limit: int = Query
     ms = [m for m in S.markets.all() if m.prob is not None and _text_match(m, terms)]
     ms.sort(key=lambda m: -(m.volume_24h or 0))
     news = S.news.items(limit=6, q=q) if S.news else []
-    events = []
-    if S.news and hasattr(S.news, "events"):
-        ql = q.lower()
-        events = [e for e in S.news.events(limit=200) if ql in (e.get("title") or "").lower()][:5]
+    events = S.news.search_events(q, limit=5) if S.news else []
     return {"markets": [market_out(m) for m in ms[:limit]], "news": news, "events": events}
 
 

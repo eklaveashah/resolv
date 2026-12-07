@@ -283,3 +283,15 @@ async def analyst(body: AskIn, request: Request):
         raise HTTPException(400, "invalid market id")
     from ..analyst.engine import Analyst
     return await Analyst(S).answer(body.question.strip(), body.market_id)
+
+
+@app.get("/api/model/report")
+def model_report():
+    """The research evaluation and backtest reports the model card is based on."""
+    from ..config import REPO_ROOT
+    import json as _json
+    out = {}
+    for k, name in (("evaluation", "evaluation.json"), ("backtest", "backtest.json")):
+        p = REPO_ROOT / "research" / "reports" / name
+        out[k] = _json.loads(p.read_text()) if p.is_file() else None
+    return out

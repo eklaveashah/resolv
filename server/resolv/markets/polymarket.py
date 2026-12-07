@@ -84,14 +84,20 @@ async def fetch_open(max_pages: int = 40, page_size: int = 50) -> list[Market]:
 
 
 async def history(token_id: str, start: float, end: float) -> list[PricePoint]:
+    """Price history. The CLOB rejects explicit start/end windows longer than ~2 weeks,
+    so longer ranges use its `interval` presets and are trimmed to `start`."""
     span = end - start
-    fidelity = 5 if span <= 2 * 86400 else (60 if span <= 45 * 86400 else 720)
-    d = await get_json(f"{CLOB}/prices-history", params={
-        "market": token_id, "startTs": int(start), "endTs": int(end), "fidelity": fidelity})
+    if span <= 13 * 86400:
+        params = {"market": token_id, "startTs": int(start), "endTs": int(end), "fidelity": 5 if span <= 2 * 86400 else 60}
+    elif span <= 31 * 86400:
+        params = {"market": token_id, "interval": "1m", "fidelity": 60}
+    else:
+        params = {"market": token_id, "interval": "max", "fidelity": 720}
+    d = await get_json(f"{CLOB}/prices-history", params=params)
     pts = []
     for h in (d.get("history") or []) if isinstance(d, dict) else []:
         t, p = num(h.get("t")), prob(h.get("p"))
-        if t is not None and p is not None:
+        if t is not None and p is not None and start <= t <= end:
             pts.append(PricePoint(t=t, p=p))
     return pts
 

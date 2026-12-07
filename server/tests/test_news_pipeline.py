@@ -88,3 +88,16 @@ def test_parse_fomc():
             '\n<div class="fomc-meeting__date col">8-9*</div>')
     out = parse_fomc(html)
     assert len(out) == 1 and "8-9 December 2026" in out[0]["label"] and out[0]["sep"]
+
+
+def test_fomc_cache_survives_restart():
+    """Regression: the cached FOMC calendar was unpacked wrongly after a restart (500 on /api/catalysts)."""
+    import time
+    from resolv.news.service import NewsService
+    from resolv.store import Store
+    st = Store(":memory:")
+    future = time.time() + 3 * 86400
+    st.kv_set("fomc", [[{"t": future, "label": "FOMC decision (8-9 December 2026)", "sep": True}], time.time()])
+    ns = NewsService(st, lambda: [])
+    cats = ns.catalysts(days=7)
+    assert len(cats) == 1 and cats[0]["kind"] == "official_schedule"
