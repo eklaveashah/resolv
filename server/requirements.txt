@@ -1,0 +1,10 @@
+# Runtime
+fastapi==0.165.2
+uvicorn==0.54.0
+httpx==0.29.0
+pydantic==2.13.5
+numpy==2.5.3
+pandas==3.0.5
+scikit-learn==1.9.1
+# Dev / test
+pytest==9.1.1
