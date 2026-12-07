@@ -51,6 +51,14 @@ class Settings:
         o.strip() for o in os.environ.get("RESOLV_CORS_ORIGINS", "https://resolvterminal.com").split(",") if o.strip()
     )
 
+    # Host headers the server answers to (defends a local server against DNS rebinding).
+    allowed_hosts: tuple[str, ...] = tuple(
+        h.strip() for h in os.environ.get("RESOLV_ALLOWED_HOSTS", "localhost,127.0.0.1,[::1],testserver").split(",") if h.strip()
+    )
+    # Optional shared secret for state-changing endpoints (watchlist, paper portfolio).
+    # Unset => writes are only accepted from the loopback interface.
+    write_token: str | None = os.environ.get("RESOLV_WRITE_TOKEN") or None
+
     @property
     def db_path(self) -> Path:
         return self.data_dir / "resolv.sqlite"

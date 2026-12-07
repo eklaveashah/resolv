@@ -1,5 +1,5 @@
 // Core helpers: safe DOM construction, formatting, API client, local state.
-// All external text is inserted with textContent (via h()); innerHTML is never used with data.
+// All external text is inserted as text nodes (via h()); no HTML-string sinks are used anywhere.
 
 export function h(tag, attrs, ...kids) {
   const el = document.createElement(tag);

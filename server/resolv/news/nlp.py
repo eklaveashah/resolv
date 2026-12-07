@@ -109,7 +109,14 @@ def entities(text: str) -> list[str]:
         if raw.lower() in _CASE_SENSITIVE and raw != raw.upper():
             continue  # "sec" as in "second", "eth" lowercase etc.
         found[amap[raw.lower()]] = None
-    for m in _CAP_SPAN.finditer(text):
+    # Capitalised spans are only informative in sentence-case text; in Title Case headlines
+    # every word is capitalised, so spans there are noise ("Raise Rates Again").
+    sentence_case = []
+    for sent in re.split(r"(?<=[.!?])\s+", text):
+        words = [w for w in re.findall(r"[A-Za-z][A-Za-z'’-]*", sent) if w.lower() not in STOPWORDS]
+        if words and sum(w[0].isupper() for w in words) / len(words) <= 0.6:
+            sentence_case.append(sent)
+    for m in _CAP_SPAN.finditer(" ".join(sentence_case)):
         span = m.group(1)
         first = span.split()[0].lower()
         if first in STOPWORDS:

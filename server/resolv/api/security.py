@@ -1,8 +1,11 @@
 """HTTP hardening: security headers, simple per-client rate limiting, body-size cap."""
 from __future__ import annotations
 
+import hmac
+import ipaddress
 import time
 from collections import defaultdict, deque
+from urllib.parse import urlparse
 
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
@@ -15,6 +18,43 @@ TERMINAL_CSP = (
 )
 
 MAX_BODY = 64 * 1024
+WRITE_PREFIXES = ("/api/watchlist", "/api/portfolio/positions")
+
+
+def _is_loopback(host: str | None) -> bool:
+    try:
+        return ipaddress.ip_address(host or "").is_loopback
+    except ValueError:
+        return host in ("localhost", "testclient")
+
+
+class WriteGuard(BaseHTTPMiddleware):
+    """Protects state-changing endpoints.
+
+    * Cross-site requests: a present Origin must be one of our allowed hosts (CSRF).
+    * POST bodies must be JSON (blocks "simple" cross-site form/text posts).
+    * Authorization: with RESOLV_WRITE_TOKEN set, the X-Resolv-Token header must match;
+      otherwise writes are accepted from loopback clients only.
+    """
+
+    def __init__(self, app, allowed_hosts: tuple[str, ...], token: str | None):
+        super().__init__(app)
+        self.allowed = {h.strip("[]").lower() for h in allowed_hosts}
+        self.token = token
+
+    async def dispatch(self, request: Request, call_next) -> Response:
+        if request.method in ("POST", "DELETE", "PUT", "PATCH") and request.url.path.startswith(WRITE_PREFIXES):
+            origin = request.headers.get("origin")
+            if origin and (urlparse(origin).hostname or "").lower() not in self.allowed:
+                return JSONResponse({"error": "cross-origin write rejected"}, status_code=403)
+            if request.method == "POST" and "application/json" not in request.headers.get("content-type", ""):
+                return JSONResponse({"error": "JSON body required"}, status_code=415)
+            if self.token:
+                if not hmac.compare_digest(request.headers.get("x-resolv-token", ""), self.token):
+                    return JSONResponse({"error": "write token required"}, status_code=401)
+            elif not _is_loopback(request.client.host if request.client else None):
+                return JSONResponse({"error": "writes are disabled for non-local clients; set RESOLV_WRITE_TOKEN"}, status_code=403)
+        return await call_next(request)
 
 
 class SecurityHeaders(BaseHTTPMiddleware):
@@ -31,7 +71,8 @@ class SecurityHeaders(BaseHTTPMiddleware):
         h.setdefault("Cross-Origin-Opener-Policy", "same-origin")
         if request.url.path.startswith("/api/"):
             h.setdefault("Cache-Control", "no-store")
-        elif "text/html" in h.get("content-type", ""):
+        elif "text/html" in h.get("content-type", "") and not request.url.path.startswith("/site/"):
+            # /site/ pages carry their own meta CSP (inline-script hash, GDELT); everything else is the terminal.
             h.setdefault("Content-Security-Policy", TERMINAL_CSP)
         return resp
 

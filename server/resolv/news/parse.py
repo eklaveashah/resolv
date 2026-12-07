@@ -74,7 +74,7 @@ def parse_date(s: str | None) -> float | None:
 
 
 def item_id(url: str) -> str:
-    return hashlib.sha1(url.encode()).hexdigest()[:16]
+    return hashlib.sha1(url.encode(), usedforsecurity=False).hexdigest()[:16]  # an ID, not a security hash
 
 
 def parse_feed(data: bytes | str) -> list[dict]:

@@ -26,7 +26,8 @@ from ..logging_setup import setup_logging
 from ..markets.service import MarketService
 from ..schema import Market
 from ..store import get_store
-from .security import RateLimiter, SecurityHeaders, client_key
+from .security import RateLimiter, SecurityHeaders, WriteGuard, client_key
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 setup_logging()
 log = logging.getLogger("resolv.api")
@@ -79,7 +80,10 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Resolv API", version=__version__, lifespan=lifespan, docs_url="/api/docs",
               openapi_url="/api/openapi.json", redoc_url=None)
+app.add_middleware(WriteGuard, allowed_hosts=settings.allowed_hosts, token=settings.write_token)
 app.add_middleware(SecurityHeaders)
+if "*" not in settings.allowed_hosts:
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=[h.strip("[]") for h in settings.allowed_hosts] + list(settings.allowed_hosts))
 app.add_middleware(CORSMiddleware, allow_origins=list(settings.cors_origins), allow_methods=["GET", "POST", "DELETE"],
                    allow_headers=["Content-Type"], allow_credentials=False, max_age=600)
 
@@ -347,7 +351,7 @@ def watchlist_remove(market_id: str):
 # Website + terminal static files
 # ---------------------------------------------------------------------------------------
 WEBSITE_FILES = {"index.html", "methodology.html", "404.html", "style.css", "script.js", "robots.txt",
-                 "sitemap.xml", "og.png", "favicon.svg"}
+                 "sitemap.xml", "og.png", "favicon.svg", "terminal-preview.png"}
 
 
 @app.get("/", include_in_schema=False)

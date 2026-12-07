@@ -306,15 +306,15 @@
 <!-- ══════════ CALIBRATION ══════════
      No results are shown because no model has beaten the market on held-out
      data yet. Where a Resolv server reports a promoted model, script.js swaps
-     the [data-if-no-model] lede for the [data-if-model] one. Gate values
-     mirror MLModel/resolv_ml/config.py (GATE_MIN_EVENTS, GATE_MIN_RESOLUTION_DAYS, PROMOTION_MARGIN, BOOTSTRAP_RESAMPLES,
+     the [data-if-no-model] lede for the [data-if-model] one. Protocol values
+     mirror research/evaluate.py; formerly MLModel/resolv_ml/config.py (GATE_MIN_EVENTS, GATE_MIN_RESOLUTION_DAYS, PROMOTION_MARGIN, BOOTSTRAP_RESAMPLES,
      BOOTSTRAP_LOWER_Q, DEMOTE_MIN_SCORED); keep them in sync. -->
 <section class="band" id="calibration">
   <div class="wrap">
     <div class="section-head rv">
       <p class="kicker">Calibration</p>
       <h2 class="statement sm">How we check ourselves.</h2>
-      <p class="lede">The bar is not a coin flip. It is the exchange's own price, which already carries everything the crowd knows. A model earns a place in Resolv only by beating that price on contracts it has never seen. <span data-if-no-model>As of October 9, 2026, none has, so live contracts show the market price and every live call stays on hold.</span><span data-if-model hidden>This server reports a model that has (status below). Its forecasts are shown for reference only, and every live call stays on hold until its forward record is long enough to judge.</span></p>
+      <p class="lede">The bar is not a coin flip. It is the exchange's own price, which already carries everything the crowd knows. A model earns a place in Resolv only by beating that price on contracts it has never seen. <span data-if-no-model>As of December 7, 2026, none has, so live contracts show the market price and every model estimate is labelled experimental.</span><span data-if-model hidden>This server reports a model that has (status below). Its forecasts are shown for reference only, and every live call stays on hold until its forward record is long enough to judge.</span></p>
     </div>
     <div class="proof-grid">
       <div class="proof-chart rv">
@@ -331,15 +331,15 @@
         <p><b>Skill</b> is how much lower a model's Brier score is than the market's, on the same contracts at the same moments: 1 &minus; Brier(model) &divide; Brier(market). Zero means it ties the market. Below zero means the exchange price was the better forecast.</p>
         <p><b>Log loss</b> punishes confident mistakes hardest. Saying 50% on everything scores about 0.69, which is why it is a floor, not a bar.</p>
         <div class="attrib gates" style="margin-top:20px">
-          <div class="attrib-row head"><span>Promotion gate</span><span class="val">Needs</span></div>
-          <div class="attrib-row"><span>Independent events</span><span class="val">&ge; 50 train &middot; 20 val &middot; 20 test</span></div>
-          <div class="attrib-row"><span>Distinct resolution days</span><span class="val">&ge; 10 in val and in test</span></div>
-          <div class="attrib-row"><span>Validation Brier vs market</span><span class="val">&ge; 0.0015 lower</span></div>
-          <div class="attrib-row"><span>Skill on the untouched test set</span><span class="val">above 0</span></div>
-          <div class="attrib-row"><span>Test skill, lower 5% bound over 1,000 event-clustered resamples</span><span class="val">above 0</span></div>
-          <div class="attrib-row total"><span><b>After promotion: live forward record</b></span><span class="val">demoted if it loses over &ge; 40 scored</span></div>
+          <div class="attrib-row head"><span>Validation protocol</span><span class="val">Current study</span></div>
+          <div class="attrib-row"><span>Independent events (train &middot; val &middot; test)</span><span class="val">2,395 &middot; 799 &middot; 799</span></div>
+          <div class="attrib-row"><span>Split</span><span class="val">by event, ordered by close time</span></div>
+          <div class="attrib-row"><span>Model and calibration choices</span><span class="val">validation set only</span></div>
+          <div class="attrib-row"><span>Test set</span><span class="val">scored once</span></div>
+          <div class="attrib-row"><span>Pass mark: 95% interval of Brier(model) &minus; Brier(market), 2,000 event-clustered resamples</span><span class="val">entirely below 0</span></div>
+          <div class="attrib-row total"><span><b>Best result so far</b></span><span class="val">[&minus;0.0036, +0.0013]: not passed</span></div>
         </div>
-        <p class="micro">Status as of October 9, 2026: no model has cleared every gate. Candidates are trained and scored on every run anyway, and their reports are kept whether they pass or fail. When one clears the gate, its held-out and live scores are published here; we'd rather show a modest honest number than a flattering one.</p>
+        <p class="micro">Status as of December 7, 2026: no model has cleared the pass mark. The study used 4,629 resolved Polymarket markets (Oct 2023 &ndash; Dec 2026) and compared market-price recalibration, a logistic model with momentum and volatility features, and gradient-boosted trees against the market price; the trees won on validation and lost on test, a reminder of why the test set is touched once. Every report is kept whether it passes or fails; we'd rather show a modest honest number than a flattering one.</p>
         <div class="model-live" data-model-status hidden>
           <span class="ml-pill"><span class="ml-dot"></span><span data-ms-pill>CHECKING</span></span>
           <span class="ml-text" data-ms-text></span>
