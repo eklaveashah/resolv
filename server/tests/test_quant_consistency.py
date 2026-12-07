@@ -62,3 +62,12 @@ def test_cross_venue_matches_identical_and_rejects_qualifier_changes():
     out = match_cross_venue(a, b)
     assert [(r["a"]["id"], r["b"]["id"]) for r in out] == [("polymarket:1", "kalshi:11")]
     assert out[0]["gap_after_spread"] == pytest.approx(0.09)
+
+
+def test_ladder_does_not_compare_different_subjects():
+    """Regression: two players' ladders in one game event were compared with each other."""
+    def prop(i, who, x, p):
+        return mk(i, f"{who}: {x}+ receptions", p, p - .01, p + .01, outcome=f"{who}: {x}+")
+    ms = [prop(1, "Lamb", 3, .8), prop(2, "Lamb", 5, .5), prop(3, "Lamb", 7, .2),
+          prop(4, "Smith", 4, .6), prop(5, "Smith", 6, .3), prop(6, "Smith", 8, .1)]
+    assert ladder_check(ms) == []

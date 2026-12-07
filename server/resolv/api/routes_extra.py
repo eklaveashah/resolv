@@ -295,3 +295,13 @@ def model_report():
         p = REPO_ROOT / "research" / "reports" / name
         out[k] = _json.loads(p.read_text()) if p.is_file() else None
     return out
+
+
+@app.get("/api/graph")
+def evidence_graph():
+    """Evidence graph of the live board (contracts, events, headlines, names, links)."""
+    from ..graph import build
+
+    def make():
+        return build(S.markets.all(), S.markets.get, S.news, _cached("scan", 90, _scan))
+    return _cached("graph", 60, make)

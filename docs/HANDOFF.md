@@ -10,6 +10,12 @@ The repository contained only the static marketing website (index/methodology/40
 - Website: updated to the real study results and a dated real screenshot; OG image.
 - Docs: this folder. CI workflow, Dockerfile, run script.
 
+## Update — evidence graph & identity restored
+- The original Prototype terminal (`~/Desktop/Resolv/Prototype` on the owner's Mac, never in git) had the palette, serif `resolv` logo and an Evidence graph. These are restored: palette and logo in `terminal/app.css`, graph in `terminal/js/views/graph.js` (key `5`), data from `GET /api/graph` (`server/resolv/graph.py`).
+- The Prototype's "Worked example" mode (curated sample headlines with demo weights) was deliberately not ported: only the live Board view, where nothing is modelled.
+- Bug found while building it: ladder grouping stripped outcome labels, merging different players' ladders inside one game event and reporting false "crossed" books. Fixed in `quant/consistency.py::question_template` with regression tests.
+- Setup on a Mac: `python3.15 -m venv .venv && .venv/bin/pip install -r server/requirements.txt`, then `Start Resolv Terminal.command` (untracked, created in the owner's local clone).
+
 ## How to run
 `scripts/run.sh` → http://127.0.0.1:8000/terminal/ · tests: `cd server && RESOLV_OFFLINE=1 python -m pytest tests -q`
 

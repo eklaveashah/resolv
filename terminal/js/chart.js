@@ -59,13 +59,13 @@ export function probChart(wrap, { points, markers = [], model = null, onMarker }
     }
     // model band
     if (model && model.lo != null) {
-      g.fillStyle = "rgba(90,169,255,.10)";
+      g.fillStyle = "rgba(94,230,208,.08)";
       g.fillRect(L, Y(model.hi), R - L, Y(model.lo) - Y(model.hi));
     }
     if (model) {
-      g.setLineDash([4, 4]); g.strokeStyle = css("--info");
+      g.setLineDash([4, 4]); g.strokeStyle = css("--model");
       g.beginPath(); g.moveTo(L, Y(model.p)); g.lineTo(R, Y(model.p)); g.stroke(); g.setLineDash([]);
-      g.fillStyle = css("--info"); g.fillText("model", L + 4, Y(model.p) - 4);
+      g.fillStyle = css("--model"); g.fillText("model", L + 4, Y(model.p) - 4);
     }
     // area + line
     const up = points[points.length - 1].p >= points[0].p;
@@ -74,19 +74,19 @@ export function probChart(wrap, { points, markers = [], model = null, onMarker }
     points.forEach((p, i) => (i ? g.lineTo(X(p.t), Y(p.p)) : g.moveTo(X(p.t), Y(p.p))));
     g.strokeStyle = col; g.lineWidth = 1.6; g.stroke();
     g.lineTo(X(t1), B); g.lineTo(X(t0), B); g.closePath();
-    g.fillStyle = up ? "rgba(47,191,113,.07)" : "rgba(239,83,80,.07)"; g.fill();
+    g.fillStyle = up ? "rgba(61,220,151,.07)" : "rgba(255,107,125,.07)"; g.fill();
     // last value tag
     const ly = Y(last.p);
     g.fillStyle = col; g.fillRect(R + 2, ly - 8, 48, 16);
-    g.fillStyle = "#0b0d10"; g.font = `600 10.5px ${css("--mono")}`; g.fillText(pct(last.p), R + 6, ly + 4);
+    g.fillStyle = "#07090b"; g.font = `600 10.5px ${css("--mono")}`; g.fillText(pct(last.p), R + 6, ly + 4);
     // news markers
     g.font = `10px ${css("--mono")}`;
     markers.forEach((m) => {
       if (m.t < t0 || m.t > t1) return;
       const x = X(m.t);
-      g.strokeStyle = "rgba(245,165,36,.45)"; g.setLineDash([2, 3]);
+      g.strokeStyle = "rgba(77,139,224,.55)"; g.setLineDash([2, 3]);
       g.beginPath(); g.moveTo(x, T); g.lineTo(x, B); g.stroke(); g.setLineDash([]);
-      g.fillStyle = css("--accent");
+      g.fillStyle = css("--news");
       g.beginPath(); g.moveTo(x, B + 1); g.lineTo(x - 4, B + 7); g.lineTo(x + 4, B + 7); g.closePath(); g.fill();
     });
     // crosshair
@@ -156,7 +156,7 @@ export function spark(points, w = 80, h = 22) {
   const d = points.map((p, i) => `${i ? "L" : "M"}${((p.t - t0) / Math.max(1, t1 - t0) * (w - 2) + 1).toFixed(1)},${(h - 2 - ((p.p - lo) / Math.max(1e-6, hi - lo)) * (h - 4)).toFixed(1)}`).join("");
   const path = document.createElementNS(ns, "path");
   path.setAttribute("d", d); path.setAttribute("fill", "none"); path.setAttribute("stroke-width", "1.3");
-  path.setAttribute("stroke", ps[ps.length - 1] >= ps[0] ? "#2fbf71" : "#ef5350");
+  path.setAttribute("stroke", ps[ps.length - 1] >= ps[0] ? "#3ddc97" : "#ff6b7d");
   svg.appendChild(path);
   return svg;
 }

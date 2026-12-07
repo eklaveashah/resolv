@@ -4,6 +4,7 @@ import * as overview from "./views/overview.js";
 import * as markets from "./views/markets.js";
 import * as market from "./views/market.js";
 import * as news from "./views/news.js";
+import * as graph from "./views/graph.js";
 import * as events from "./views/events.js";
 import * as calendar from "./views/calendar.js";
 import * as cross from "./views/cross.js";
@@ -21,6 +22,7 @@ const NAV = [
   ]],
   ["Intelligence", [
     ["news", "News wire", "#/news", "g n"],
+    ["graph", "Evidence graph", "#/graph", "g y"],
     ["events", "Events", "#/events", "g e"],
     ["calendar", "Catalysts", "#/calendar", "g c"],
     ["cross", "Cross-market", "#/cross", "g x"],
@@ -33,11 +35,14 @@ const NAV = [
   ]],
 ];
 
+const NAV_FLAT = NAV.flatMap(([, items]) => items);
+
 const ROUTES = [
   [/^#?\/?$/, overview, "overview"],
   [/^#\/markets$/, markets, "markets"],
   [/^#\/m\/(.+)$/, market, "markets"],
   [/^#\/news$/, news, "news"],
+  [/^#\/graph$/, graph, "graph"],
   [/^#\/events$/, events, "events"],
   [/^#\/e\/(.+)$/, events, "events"],
   [/^#\/calendar$/, calendar, "calendar"],
@@ -63,7 +68,8 @@ function shell() {
   for (const [group, items] of NAV) {
     nav.append(h("div", { class: "nav-group" }, group));
     for (const [key, label, href, keys] of items) {
-      const a = h("a", { href }, h("span", null, label), h("kbd", null, keys));
+      const idx = NAV_FLAT.findIndex((x) => x[0] === key);
+      const a = h("a", { href, title: `Shortcut: ${keys}` }, h("span", null, label), h("kbd", null, idx < 9 ? String(idx + 1) : keys));
       navLinks[key] = a;
       nav.append(a);
     }
@@ -71,7 +77,7 @@ function shell() {
   const main = h("main", { class: "main", id: "main", tabindex: "-1" });
   mount(root, h("div", { class: "shell" },
     h("header", { class: "top" },
-      h("a", { class: "brand", href: "#/", "aria-label": "Resolv overview" }, h("span", { class: "brand-mark" }), "RESOLV", h("small", null, "terminal")),
+      h("a", { class: "brand", href: "#/", "aria-label": "Resolv overview" }, h("span", { class: "logo" }, "resolv", h("i")), h("span", { class: "tb-tag" }, "terminal")),
       search, strip, clock),
     nav, main));
   setInterval(() => { clock.textContent = new Date().toUTCString().slice(17, 25) + " UTC"; }, 1000);
@@ -202,6 +208,7 @@ document.addEventListener("keydown", (e) => {
   if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === "/") { e.preventDefault(); openPalette(); return; }
   if (e.key === "Escape") { closePalette(); return; }
+  if (/^[1-9]$/.test(e.key) && NAV_FLAT[Number(e.key) - 1]) { location.hash = NAV_FLAT[Number(e.key) - 1][2]; return; }
   if (e.key === "g") { gPending = Date.now(); return; }
   if (Date.now() - gPending < 900) {
     const item = NAV.flatMap(([, i]) => i).find(([, , , keys]) => keys === `g ${e.key}`);

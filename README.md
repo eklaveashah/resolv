@@ -15,6 +15,7 @@
 | Market detail | Probability chart (1D–ALL) with news-publication markers, order book, event outcomes, related markets, resolution criteria, model estimate with uncertainty band, Kelly sizing after spread and fees, paper positions | Venue history + order book APIs |
 | News intelligence | 17 feeds (Fed, SEC, CFTC, White House, BBC, NPR, Guardian, NYT, Al Jazeera) + GDELT; dedup, entity/topic tagging, event clustering, relevance links to markets with reasons, observed price change since publication | RSS/Atom, GDELT DOC API |
 | Events & catalysts | Story clusters ranked by importance; calendar of FOMC decisions (parsed from the Fed's calendar) and the scheduled close of the most-traded markets | Fed website, venues |
+| Evidence graph | The live board as a picture (restored from the original prototype, rebuilt on live data): rings = contracts (arc = price), hexagons = event families, squares = headlines, diamonds = shared names; Orbit and Constellation layouts, tour, search, topic isolation, link tracing, minimap; family inspector with fitted ladder median/quartiles and crossed-book checks | Live catalog + news links |
 | Cross-market | Near-identical questions across venues, mutually-exclusive outcome sums, threshold-ladder monotonicity — each labelled a *candidate* with caveats, never "risk-free" | Live catalog |
 | Research analyst | Answers grounded in retrieved records with numbered citations; deterministic extractive mode by default, optional Claude mode with `ANTHROPIC_API_KEY` | Everything above |
 | Portfolio & risk | Paper positions, EV under market vs your probabilities, Gaussian-copula Monte Carlo (VaR/CVaR, distribution), exposure, correlation assumptions, sensitivity | Live quotes |
@@ -60,7 +61,7 @@ server/resolv/          Python service (FastAPI)
   forecast/             model inference + artifacts/model.json
   analyst/              research analyst (extractive / Claude)
   api/                  HTTP API, security middleware
-server/tests/           56 offline tests (math, parsers, API contracts, security)
+server/tests/           63 offline tests (math, parsers, API contracts, security)
 terminal/               terminal UI (dependency-free ES modules, no build step)
 research/               data acquisition, dataset build, evaluation, backtest, reports
 data/raw, data/processed  research data (gitignored; regenerate with research/)

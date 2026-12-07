@@ -120,6 +120,12 @@ def parse_threshold(text: str) -> tuple[str, float] | None:
 _TEMPLATE_NUM = re.compile(r"[-−]?\$?\d[\d,.]*\s*(thousand|million|billion|trillion|k|m|bn|b|t|%|bps)?", re.I)
 
 
+def question_template(m: Market) -> str:
+    """The question with its numbers masked: legs of one ladder share it, different subjects
+    (e.g. two players' receptions ladders inside one game event) do not."""
+    return _TEMPLATE_NUM.sub("#", _DATE.sub(" ", m.title.lower())).strip()
+
+
 def ladder_check(markets: list[Market], tolerance: float = 0.02) -> list[dict]:
     """P(above X) must be non-increasing in X (P(below X) non-decreasing)."""
     by_dir: dict[tuple[str, str], list[tuple[float, Market]]] = defaultdict(list)
@@ -131,7 +137,7 @@ def ladder_check(markets: list[Market], tolerance: float = 0.02) -> list[dict]:
         if th:
             # Same question template = same title once numbers and outcome text are masked,
             # so different players / subjects inside one event are never compared.
-            tmpl = _TEMPLATE_NUM.sub("#", (m.title.replace(m.outcome or "\x00", "")).lower())
+            tmpl = question_template(m)
             by_dir[(tmpl, th[0])].append((th[1], m))
     out = []
     for (tmpl, d), rows in by_dir.items():
