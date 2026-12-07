@@ -226,18 +226,23 @@ def categories():
 
 
 @app.get("/api/markets/{market_id}")
-def market_detail(market_id: str):
+async def market_detail(market_id: str):
     m = _get_market(market_id)
     now = time.time()
+    from . import integrations
+    fc = None
+    if S.model is not None and m.venue in S.model.art.get("venues", []):
+        pts, _ = await S.markets.history(m, RANGES["1m"])
+        fc = integrations.forecast_for(S, m, [{"t": p.t, "p": p.p} for p in pts])
+        integrations.note_divergence(m.id, fc["divergence"] if fc else None)
     event = [market_out(x, now) for x in S.markets.event_markets(m.event_id)] if m.event_id else []
     event.sort(key=lambda x: -(x["prob"] or 0))
-    from . import integrations
     out = {
         "market": market_out(m, now, {"rules": m.rules}),
         "event_markets": event[:60],
         "related": integrations.related_markets(S, m, limit=8),
         "news": S.news.for_market(m.id, limit=20) if S.news else [],
-        "forecast": integrations.forecast_for(S, m, None),
+        "forecast": fc,
         "watching": any(w["market_id"] == m.id for w in get_store().watchlist()),
     }
     return out
@@ -269,6 +274,7 @@ async def market_forecast(market_id: str):
     from . import integrations
     pts, _ = await S.markets.history(m, RANGES["1m"])
     fc = integrations.forecast_for(S, m, [{"t": p.t, "p": p.p} for p in pts])
+    integrations.note_divergence(m.id, fc["divergence"] if fc else None)
     if fc is None:
         return {"available": False, "reason": "No validated model artifact loaded, or insufficient price history."}
     return {"available": True, **fc}

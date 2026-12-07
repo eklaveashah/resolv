@@ -1,0 +1,163 @@
+2026-12-07 10:19:49,356 INFO acquire_polymarket: list 2024-01 offset 0 -> 100 markets
+2026-12-07 10:19:49,777 INFO acquire_polymarket: list 2024-02 offset 0 -> 100 markets
+2026-12-07 10:19:50,120 INFO acquire_polymarket: list 2024-03 offset 0 -> 100 markets
+2026-12-07 10:19:50,483 INFO acquire_polymarket: list 2024-04 offset 0 -> 100 markets
+2026-12-07 10:19:50,811 INFO acquire_polymarket: list 2024-05 offset 0 -> 100 markets
+2026-12-07 10:19:51,171 INFO acquire_polymarket: list 2024-06 offset 0 -> 100 markets
+2026-12-07 10:19:52,065 INFO acquire_polymarket: list 2024-07 offset 0 -> 100 markets
+2026-12-07 10:19:52,818 INFO acquire_polymarket: list 2024-08 offset 0 -> 100 markets
+2026-12-07 10:19:54,271 INFO acquire_polymarket: list 2024-09 offset 0 -> 100 markets
+2026-12-07 10:19:55,856 INFO acquire_polymarket: list 2024-10 offset 0 -> 100 markets
+2026-12-07 10:19:57,622 INFO acquire_polymarket: list 2024-10 offset 1000 -> 1 markets
+2026-12-07 10:19:57,818 INFO acquire_polymarket: list 2024-11 offset 0 -> 100 markets
+2026-12-07 10:19:59,865 INFO acquire_polymarket: list 2024-11 offset 1000 -> 100 markets
+2026-12-07 10:20:01,010 INFO acquire_polymarket: list 2024-12 offset 0 -> 100 markets
+2026-12-07 10:20:02,928 INFO acquire_polymarket: list 2024-12 offset 1000 -> 100 markets
+2026-12-07 10:20:04,009 INFO acquire_polymarket: list 2025-01 offset 0 -> 100 markets
+2026-12-07 10:20:06,099 INFO acquire_polymarket: list 2025-01 offset 1000 -> 100 markets
+2026-12-07 10:20:07,104 INFO acquire_polymarket: list 2025-02 offset 0 -> 100 markets
+2026-12-07 10:20:09,200 INFO acquire_polymarket: list 2025-02 offset 1000 -> 100 markets
+2026-12-07 10:20:10,022 INFO acquire_polymarket: list 2025-03 offset 0 -> 100 markets
+2026-12-07 10:20:11,960 INFO acquire_polymarket: list 2025-03 offset 1000 -> 100 markets
+2026-12-07 10:20:13,128 INFO acquire_polymarket: list 2025-04 offset 0 -> 100 markets
+2026-12-07 10:20:15,385 INFO acquire_polymarket: list 2025-04 offset 1000 -> 100 markets
+2026-12-07 10:20:18,015 INFO acquire_polymarket: list 2025-05 offset 0 -> 100 markets
+2026-12-07 10:20:20,092 INFO acquire_polymarket: list 2025-05 offset 1000 -> 100 markets
+2026-12-07 10:20:22,423 INFO acquire_polymarket: list 2025-05 offset 2000 -> 100 markets
+2026-12-07 10:20:22,540 ERROR acquire_polymarket: list 2025-05 offset 2100 failed: 422 {'type': 'validation error', 'error': 'offset too large, use /markets/keyset for deeper pagination'}
+2026-12-07 10:20:22,752 INFO acquire_polymarket: list 2025-06 offset 0 -> 100 markets
+2026-12-07 10:20:25,135 INFO acquire_polymarket: list 2025-06 offset 1000 -> 100 markets
+2026-12-07 10:20:27,314 INFO acquire_polymarket: list 2025-06 offset 2000 -> 100 markets
+2026-12-07 10:20:27,433 ERROR acquire_polymarket: list 2025-06 offset 2100 failed: 422 {'type': 'validation error', 'error': 'offset too large, use /markets/keyset for deeper pagination'}
+2026-12-07 10:20:27,640 INFO acquire_polymarket: list 2025-07 offset 0 -> 100 markets
+2026-12-07 10:20:30,511 INFO acquire_polymarket: list 2025-07 offset 1000 -> 100 markets
+2026-12-07 10:20:32,892 INFO acquire_polymarket: list 2025-07 offset 2000 -> 100 markets
+2026-12-07 10:20:33,010 ERROR acquire_polymarket: list 2025-07 offset 2100 failed: 422 {'type': 'validation error', 'error': 'offset too large, use /markets/keyset for deeper pagination'}
+2026-12-07 10:20:33,326 INFO acquire_polymarket: list 2025-08 offset 0 -> 100 markets
+2026-12-07 10:20:35,827 INFO acquire_polymarket: list 2025-08 offset 1000 -> 100 markets
+2026-12-07 10:20:38,082 INFO acquire_polymarket: list 2025-08 offset 2000 -> 100 markets
+2026-12-07 10:20:38,202 ERROR acquire_polymarket: list 2025-08 offset 2100 failed: 422 {'type': 'validation error', 'error': 'offset too large, use /markets/keyset for deeper pagination'}
+2026-12-07 10:20:38,657 INFO acquire_polymarket: list 2025-09 offset 0 -> 100 markets
+2026-12-07 10:20:41,398 INFO acquire_polymarket: list 2025-09 offset 1000 -> 100 markets
+2026-12-07 10:20:43,952 INFO acquire_polymarket: list 2025-09 offset 2000 -> 100 markets
+2026-12-07 10:20:44,069 ERROR acquire_polymarket: list 2025-09 offset 2100 failed: 422 {'type': 'validation error', 'error': 'offset too large, use /markets/keyset for deeper pagination'}
+2026-12-07 10:20:44,258 INFO acquire_polymarket: list 2025-10 offset 0 -> 100 markets
+2026-12-07 10:20:47,516 INFO acquire_polymarket: list 2025-10 offset 1000 -> 100 markets
+2026-12-07 10:20:50,707 INFO acquire_polymarket: list 2025-10 offset 2000 -> 100 markets
+2026-12-07 10:20:50,834 ERROR acquire_polymarket: list 2025-10 offset 2100 failed: 422 {'type': 'validation error', 'error': 'offset too large, use /markets/keyset for deeper pagination'}
+2026-12-07 10:20:51,011 INFO acquire_polymarket: list 2025-11 offset 0 -> 100 markets
+2026-12-07 10:20:54,970 INFO acquire_polymarket: list 2025-11 offset 1000 -> 100 markets
+2026-12-07 10:20:58,886 INFO acquire_polymarket: list 2025-11 offset 2000 -> 100 markets
+2026-12-07 10:20:59,005 ERROR acquire_polymarket: list 2025-11 offset 2100 failed: 422 {'type': 'validation error', 'error': 'offset too large, use /markets/keyset for deeper pagination'}
+2026-12-07 10:20:59,181 INFO acquire_polymarket: list 2025-12 offset 0 -> 100 markets
+2026-12-07 10:21:02,796 INFO acquire_polymarket: list 2025-12 offset 1000 -> 100 markets
+2026-12-07 10:21:07,011 INFO acquire_polymarket: list 2025-12 offset 2000 -> 100 markets
+2026-12-07 10:21:07,133 ERROR acquire_polymarket: list 2025-12 offset 2100 failed: 422 {'type': 'validation error', 'error': 'offset too large, use /markets/keyset for deeper pagination'}
+2026-12-07 10:21:07,303 INFO acquire_polymarket: list 2026-01 offset 0 -> 100 markets
+2026-12-07 10:21:09,497 INFO acquire_polymarket: list 2026-01 offset 1000 -> 100 markets
+2026-12-07 10:21:15,106 INFO acquire_polymarket: list 2026-01 offset 2000 -> 100 markets
+2026-12-07 10:21:15,224 ERROR acquire_polymarket: list 2026-01 offset 2100 failed: 422 {'type': 'validation error', 'error': 'offset too large, use /markets/keyset for deeper pagination'}
+2026-12-07 10:21:15,415 INFO acquire_polymarket: list 2026-02 offset 0 -> 100 markets
+2026-12-07 10:21:18,239 INFO acquire_polymarket: list 2026-02 offset 1000 -> 100 markets
+2026-12-07 10:21:23,943 INFO acquire_polymarket: list 2026-02 offset 2000 -> 100 markets
+2026-12-07 10:21:24,062 ERROR acquire_polymarket: list 2026-02 offset 2100 failed: 422 {'type': 'validation error', 'error': 'offset too large, use /markets/keyset for deeper pagination'}
+2026-12-07 10:21:24,239 INFO acquire_polymarket: list 2026-03 offset 0 -> 100 markets
+2026-12-07 10:21:26,269 INFO acquire_polymarket: list 2026-03 offset 1000 -> 100 markets
+2026-12-07 10:21:28,966 INFO acquire_polymarket: list 2026-03 offset 2000 -> 100 markets
+2026-12-07 10:21:29,092 ERROR acquire_polymarket: list 2026-03 offset 2100 failed: 422 {'type': 'validation error', 'error': 'offset too large, use /markets/keyset for deeper pagination'}
+2026-12-07 10:21:29,260 INFO acquire_polymarket: list 2026-04 offset 0 -> 100 markets
+2026-12-07 10:21:31,373 INFO acquire_polymarket: list 2026-04 offset 1000 -> 100 markets
+2026-12-07 10:21:33,548 INFO acquire_polymarket: list 2026-04 offset 2000 -> 100 markets
+2026-12-07 10:21:33,665 ERROR acquire_polymarket: list 2026-04 offset 2100 failed: 422 {'type': 'validation error', 'error': 'offset too large, use /markets/keyset for deeper pagination'}
+2026-12-07 10:21:33,843 INFO acquire_polymarket: list 2026-05 offset 0 -> 100 markets
+2026-12-07 10:21:35,926 INFO acquire_polymarket: list 2026-05 offset 1000 -> 100 markets
+2026-12-07 10:21:38,114 INFO acquire_polymarket: list 2026-05 offset 2000 -> 100 markets
+2026-12-07 10:21:38,231 ERROR acquire_polymarket: list 2026-05 offset 2100 failed: 422 {'type': 'validation error', 'error': 'offset too large, use /markets/keyset for deeper pagination'}
+2026-12-07 10:21:38,400 INFO acquire_polymarket: list 2026-06 offset 0 -> 100 markets
+2026-12-07 10:21:40,778 INFO acquire_polymarket: list 2026-06 offset 1000 -> 100 markets
+2026-12-07 10:21:43,010 INFO acquire_polymarket: list 2026-06 offset 2000 -> 100 markets
+2026-12-07 10:21:43,133 ERROR acquire_polymarket: list 2026-06 offset 2100 failed: 422 {'type': 'validation error', 'error': 'offset too large, use /markets/keyset for deeper pagination'}
+2026-12-07 10:21:43,303 INFO acquire_polymarket: list 2026-07 offset 0 -> 100 markets
+2026-12-07 10:21:45,581 INFO acquire_polymarket: list 2026-07 offset 1000 -> 100 markets
+2026-12-07 10:21:48,097 INFO acquire_polymarket: list 2026-07 offset 2000 -> 100 markets
+2026-12-07 10:21:48,211 ERROR acquire_polymarket: list 2026-07 offset 2100 failed: 422 {'type': 'validation error', 'error': 'offset too large, use /markets/keyset for deeper pagination'}
+2026-12-07 10:21:48,409 INFO acquire_polymarket: list 2026-08 offset 0 -> 100 markets
+2026-12-07 10:21:51,265 INFO acquire_polymarket: list 2026-08 offset 1000 -> 100 markets
+2026-12-07 10:21:54,058 INFO acquire_polymarket: list 2026-08 offset 2000 -> 100 markets
+2026-12-07 10:21:54,174 ERROR acquire_polymarket: list 2026-08 offset 2100 failed: 422 {'type': 'validation error', 'error': 'offset too large, use /markets/keyset for deeper pagination'}
+2026-12-07 10:21:54,360 INFO acquire_polymarket: list 2026-09 offset 0 -> 100 markets
+2026-12-07 10:21:56,768 INFO acquire_polymarket: list 2026-09 offset 1000 -> 100 markets
+2026-12-07 10:21:59,518 INFO acquire_polymarket: list 2026-09 offset 2000 -> 100 markets
+2026-12-07 10:21:59,635 ERROR acquire_polymarket: list 2026-09 offset 2100 failed: 422 {'type': 'validation error', 'error': 'offset too large, use /markets/keyset for deeper pagination'}
+2026-12-07 10:21:59,825 INFO acquire_polymarket: list 2026-10 offset 0 -> 100 markets
+2026-12-07 10:22:02,392 INFO acquire_polymarket: list 2026-10 offset 1000 -> 100 markets
+2026-12-07 10:22:05,936 INFO acquire_polymarket: list 2026-10 offset 2000 -> 100 markets
+2026-12-07 10:22:06,056 ERROR acquire_polymarket: list 2026-10 offset 2100 failed: 422 {'type': 'validation error', 'error': 'offset too large, use /markets/keyset for deeper pagination'}
+2026-12-07 10:22:06,226 INFO acquire_polymarket: list 2026-11 offset 0 -> 100 markets
+2026-12-07 10:22:08,413 INFO acquire_polymarket: list 2026-11 offset 1000 -> 100 markets
+2026-12-07 10:22:11,981 INFO acquire_polymarket: list 2026-11 offset 2000 -> 100 markets
+2026-12-07 10:22:12,098 ERROR acquire_polymarket: list 2026-11 offset 2100 failed: 422 {'type': 'validation error', 'error': 'offset too large, use /markets/keyset for deeper pagination'}
+2026-12-07 10:22:15,549 INFO acquire_polymarket: listed 53015 unique markets; eligibility: {'ok': 49594, 'uma_proposed': 158, 'short_lived': 3132, 'not_clean_01': 131}
+2026-12-07 10:22:15,549 INFO acquire_polymarket: select 2024-01: eligible=41 after_event_cap=41 taken=41
+2026-12-07 10:22:15,549 INFO acquire_polymarket: select 2024-02: eligible=66 after_event_cap=66 taken=66
+2026-12-07 10:22:15,550 INFO acquire_polymarket: select 2024-03: eligible=107 after_event_cap=106 taken=106
+2026-12-07 10:22:15,550 INFO acquire_polymarket: select 2024-04: eligible=119 after_event_cap=109 taken=109
+2026-12-07 10:22:15,551 INFO acquire_polymarket: select 2024-05: eligible=171 after_event_cap=151 taken=150
+2026-12-07 10:22:15,551 INFO acquire_polymarket: select 2024-06: eligible=253 after_event_cap=193 taken=150
+2026-12-07 10:22:15,552 INFO acquire_polymarket: select 2024-07: eligible=262 after_event_cap=235 taken=150
+2026-12-07 10:22:15,553 INFO acquire_polymarket: select 2024-08: eligible=493 after_event_cap=414 taken=150
+2026-12-07 10:22:15,555 INFO acquire_polymarket: select 2024-09: eligible=605 after_event_cap=488 taken=150
+2026-12-07 10:22:15,556 INFO acquire_polymarket: select 2024-10: eligible=631 after_event_cap=537 taken=150
+2026-12-07 10:22:15,559 INFO acquire_polymarket: select 2024-11: eligible=1366 after_event_cap=1154 taken=150
+2026-12-07 10:22:15,563 INFO acquire_polymarket: select 2024-12: eligible=1424 after_event_cap=1272 taken=150
+2026-12-07 10:22:15,566 INFO acquire_polymarket: select 2025-01: eligible=1329 after_event_cap=1135 taken=150
+2026-12-07 10:22:15,570 INFO acquire_polymarket: select 2025-02: eligible=1243 after_event_cap=1049 taken=150
+2026-12-07 10:22:15,573 INFO acquire_polymarket: select 2025-03: eligible=1470 after_event_cap=1327 taken=150
+2026-12-07 10:22:15,578 INFO acquire_polymarket: select 2025-04: eligible=1866 after_event_cap=1520 taken=150
+2026-12-07 10:22:15,583 INFO acquire_polymarket: select 2025-05: eligible=1937 after_event_cap=1553 taken=150
+2026-12-07 10:22:15,588 INFO acquire_polymarket: select 2025-06: eligible=1862 after_event_cap=1531 taken=150
+2026-12-07 10:22:15,593 INFO acquire_polymarket: select 2025-07: eligible=1767 after_event_cap=1589 taken=150
+2026-12-07 10:22:15,597 INFO acquire_polymarket: select 2025-08: eligible=1710 after_event_cap=1591 taken=150
+2026-12-07 10:22:15,602 INFO acquire_polymarket: select 2025-09: eligible=1911 after_event_cap=1665 taken=150
+2026-12-07 10:22:15,607 INFO acquire_polymarket: select 2025-10: eligible=1994 after_event_cap=1626 taken=150
+2026-12-07 10:22:15,613 INFO acquire_polymarket: select 2025-11: eligible=2090 after_event_cap=1846 taken=150
+2026-12-07 10:22:15,618 INFO acquire_polymarket: select 2025-12: eligible=2100 after_event_cap=1482 taken=150
+2026-12-07 10:22:15,623 INFO acquire_polymarket: select 2026-01: eligible=2071 after_event_cap=1646 taken=150
+2026-12-07 10:22:15,628 INFO acquire_polymarket: select 2026-02: eligible=1983 after_event_cap=1585 taken=150
+2026-12-07 10:22:15,634 INFO acquire_polymarket: select 2026-03: eligible=2069 after_event_cap=1765 taken=150
+2026-12-07 10:22:15,640 INFO acquire_polymarket: select 2026-04: eligible=2097 after_event_cap=1786 taken=150
+2026-12-07 10:22:15,645 INFO acquire_polymarket: select 2026-05: eligible=2093 after_event_cap=1598 taken=150
+2026-12-07 10:22:15,650 INFO acquire_polymarket: select 2026-06: eligible=2090 after_event_cap=1476 taken=150
+2026-12-07 10:22:15,655 INFO acquire_polymarket: select 2026-07: eligible=2060 after_event_cap=1570 taken=150
+2026-12-07 10:22:15,661 INFO acquire_polymarket: select 2026-08: eligible=2072 after_event_cap=1870 taken=150
+2026-12-07 10:22:15,666 INFO acquire_polymarket: select 2026-09: eligible=2053 after_event_cap=1742 taken=150
+2026-12-07 10:22:15,671 INFO acquire_polymarket: select 2026-10: eligible=2093 after_event_cap=1635 taken=150
+2026-12-07 10:22:15,677 INFO acquire_polymarket: select 2026-11: eligible=2096 after_event_cap=1831 taken=150
+2026-12-07 10:22:15,908 INFO acquire_polymarket: selected 4972 markets
+2026-12-07 10:22:16,699 INFO acquire_polymarket: history 0/4972 {'ok': 1}
+2026-12-07 10:22:40,360 INFO acquire_polymarket: history 200/4972 {'ok': 201}
+2026-12-07 10:23:04,371 INFO acquire_polymarket: history 400/4972 {'ok': 401}
+2026-12-07 10:23:28,373 INFO acquire_polymarket: history 600/4972 {'ok': 601}
+2026-12-07 10:23:52,370 INFO acquire_polymarket: history 800/4972 {'ok': 801}
+2026-12-07 10:24:16,354 INFO acquire_polymarket: history 1000/4972 {'ok': 1001}
+2026-12-07 10:24:40,383 INFO acquire_polymarket: history 1200/4972 {'ok': 1201}
+2026-12-07 10:25:04,396 INFO acquire_polymarket: history 1400/4972 {'ok': 1401}
+2026-12-07 10:25:28,383 INFO acquire_polymarket: history 1600/4972 {'ok': 1601}
+2026-12-07 10:25:52,405 INFO acquire_polymarket: history 1800/4972 {'ok': 1801}
+2026-12-07 10:26:16,370 INFO acquire_polymarket: history 2000/4972 {'ok': 2001}
+2026-12-07 10:26:40,361 INFO acquire_polymarket: history 2200/4972 {'ok': 2201}
+2026-12-07 10:27:04,362 INFO acquire_polymarket: history 2400/4972 {'ok': 2401}
+2026-12-07 10:27:28,362 INFO acquire_polymarket: history 2600/4972 {'ok': 2601}
+2026-12-07 10:27:52,371 INFO acquire_polymarket: history 2800/4972 {'ok': 2801}
+2026-12-07 10:28:16,362 INFO acquire_polymarket: history 3000/4972 {'ok': 3001}
+2026-12-07 10:28:40,362 INFO acquire_polymarket: history 3200/4972 {'ok': 3201}
+2026-12-07 10:29:04,407 INFO acquire_polymarket: history 3400/4972 {'ok': 3401}
+2026-12-07 10:29:28,396 INFO acquire_polymarket: history 3600/4972 {'ok': 3601}
+2026-12-07 10:29:52,372 INFO acquire_polymarket: history 3800/4972 {'ok': 3801}
+2026-12-07 10:30:16,395 INFO acquire_polymarket: history 4000/4972 {'ok': 4001}
+2026-12-07 10:30:40,371 INFO acquire_polymarket: history 4200/4972 {'ok': 4199, 'empty': 2}
+2026-12-07 10:31:04,365 INFO acquire_polymarket: history 4400/4972 {'ok': 4399, 'empty': 2}
+2026-12-07 10:31:28,519 INFO acquire_polymarket: history 4600/4972 {'ok': 4599, 'empty': 2}
+2026-12-07 10:31:52,369 INFO acquire_polymarket: history 4800/4972 {'ok': 4799, 'empty': 2}
+2026-12-07 10:32:12,913 INFO acquire_polymarket: history done {'ok': 4970, 'empty': 2}
+2026-12-07 10:32:12,917 INFO acquire_polymarket: requests=5532 errors=0

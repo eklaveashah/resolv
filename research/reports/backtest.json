@@ -1,0 +1,359 @@
+{
+ "assumptions": "Historical backtest on the held-out test period only. Simulated, not a guarantee.\n\nAssumptions (stated in the report):\n* One decision per market, at horizon 3 days before close (the horizon with most rows\n  after 1 day; 1-day prices are often already settled-looking).\n* Entry at price \u00b1 half-spread c (c in 0, 1, 2, 4 cents); no fees (Polymarket charged\n  no taker fee on most markets in this period; Kalshi-style fees would reduce returns).\n* Sizing: 0.25 \u00d7 Kelly on the model probability, capped at 2% of a fixed $10,000\n  bankroll per position, NOT compounded (avoids modelling capital lock-up / overlap).\n* Positions settle at the market's actual close; equity curve ordered by close time.\n* Liquidity / slippage beyond the half-spread is ignored: results are optimistic.\n\nStrategies: model (recalibration / full logistic, trained on train+val), and a naive\n\"fade longshots\" rule (buy NO whenever YES < 15%) as a sanity comparison.\n",
+ "test_rows": 846,
+ "test_markets": 846,
+ "horizon_days": 3,
+ "results": {
+  "logit_recal": {
+   "half_spread_0c": {
+    "roi_on_staked_ci95_event_bootstrap": [
+     0.005901747639338632,
+     0.208695706729401
+    ],
+    "n_events": 457,
+    "n_positions": 483,
+    "total_pnl": 8596.391796282267,
+    "return_on_bankroll": 0.8596391796282267,
+    "total_staked": 82919.22423118475,
+    "roi_on_staked": 0.10367187918105589,
+    "hit_rate": 0.515527950310559,
+    "max_drawdown": -3363.1637889439407,
+    "max_drawdown_pct_bankroll": -0.3363163788943941,
+    "per_bet_sharpe": 0.1113460143574881,
+    "by_category": {
+     "Geopolitics": {
+      "n": 44,
+      "pnl": 1182.0143987726292
+     },
+     "Politics": {
+      "n": 48,
+      "pnl": 335.22292239801504
+     },
+     "Sports": {
+      "n": 356,
+      "pnl": 5762.529521911128
+     }
+    }
+   },
+   "half_spread_1c": {
+    "roi_on_staked_ci95_event_bootstrap": [
+     -0.04684955544727447,
+     0.14155636822843104
+    ],
+    "n_events": 383,
+    "n_positions": 402,
+    "total_pnl": 3247.5090554343224,
+    "return_on_bankroll": 0.3247509055434322,
+    "total_staked": 68129.47891196361,
+    "roi_on_staked": 0.04766672382201438,
+    "hit_rate": 0.5298507462686567,
+    "max_drawdown": -2611.211871957414,
+    "max_drawdown_pct_bankroll": -0.2611211871957414,
+    "per_bet_sharpe": 0.047359739634891186,
+    "by_category": {
+     "Geopolitics": {
+      "n": 34,
+      "pnl": 1029.402514692932
+     },
+     "Politics": {
+      "n": 37,
+      "pnl": -384.69228304939355
+     },
+     "Sports": {
+      "n": 304,
+      "pnl": 2213.2567717646994
+     }
+    }
+   },
+   "half_spread_2c": {
+    "roi_on_staked_ci95_event_bootstrap": [
+     -0.06442357406044733,
+     0.13610238165675642
+    ],
+    "n_events": 310,
+    "n_positions": 327,
+    "total_pnl": 1790.3938880921078,
+    "return_on_bankroll": 0.17903938880921078,
+    "total_staked": 50313.910572808956,
+    "roi_on_staked": 0.03558447092879492,
+    "hit_rate": 0.5596330275229358,
+    "max_drawdown": -2157.785119605444,
+    "max_drawdown_pct_bankroll": -0.2157785119605444,
+    "per_bet_sharpe": 0.053013100740778564,
+    "by_category": {
+     "Geopolitics": {
+      "n": 26,
+      "pnl": 1119.7951446677237
+     },
+     "Politics": {
+      "n": 24,
+      "pnl": -364.24661909789097
+     },
+     "Sports": {
+      "n": 260,
+      "pnl": 668.4330564772305
+     }
+    }
+   },
+   "half_spread_4c": {
+    "n_positions": 0
+   }
+  },
+  "logit_full": {
+   "half_spread_0c": {
+    "roi_on_staked_ci95_event_bootstrap": [
+     0.059015217115556746,
+     0.2885408299410751
+    ],
+    "n_events": 446,
+    "n_positions": 476,
+    "total_pnl": 14714.040414107241,
+    "return_on_bankroll": 1.4714040414107241,
+    "total_staked": 85567.5598344407,
+    "roi_on_staked": 0.1719581631470678,
+    "hit_rate": 0.5336134453781513,
+    "max_drawdown": -3710.1575814944244,
+    "max_drawdown_pct_bankroll": -0.37101575814944243,
+    "per_bet_sharpe": 0.13037492223073038,
+    "by_category": {
+     "Geopolitics": {
+      "n": 33,
+      "pnl": 771.8509727042424
+     },
+     "Politics": {
+      "n": 57,
+      "pnl": 3610.507322794478
+     },
+     "Sports": {
+      "n": 342,
+      "pnl": 8865.019016398022
+     }
+    }
+   },
+   "half_spread_1c": {
+    "roi_on_staked_ci95_event_bootstrap": [
+     0.03301070132066049,
+     0.27432780206775836
+    ],
+    "n_events": 382,
+    "n_positions": 403,
+    "total_pnl": 10564.52088397173,
+    "return_on_bankroll": 1.056452088397173,
+    "total_staked": 71084.30721667853,
+    "roi_on_staked": 0.14861959407959138,
+    "hit_rate": 0.5483870967741935,
+    "max_drawdown": -2934.8194716703056,
+    "max_drawdown_pct_bankroll": -0.2934819471670306,
+    "per_bet_sharpe": 0.13185889697083214,
+    "by_category": {
+     "Geopolitics": {
+      "n": 28,
+      "pnl": 599.218680868601
+     },
+     "Politics": {
+      "n": 46,
+      "pnl": 3712.192472673042
+     },
+     "Sports": {
+      "n": 300,
+      "pnl": 5289.903814860909
+     }
+    }
+   },
+   "half_spread_2c": {
+    "roi_on_staked_ci95_event_bootstrap": [
+     0.012865760861129812,
+     0.2614127485099451
+    ],
+    "n_events": 309,
+    "n_positions": 323,
+    "total_pnl": 7298.17844726277,
+    "return_on_bankroll": 0.729817844726277,
+    "total_staked": 55149.39191419358,
+    "roi_on_staked": 0.13233470386433158,
+    "hit_rate": 0.5479876160990712,
+    "max_drawdown": -2692.307528283066,
+    "max_drawdown_pct_bankroll": -0.2692307528283066,
+    "per_bet_sharpe": 0.1298588297543551,
+    "by_category": {
+     "Geopolitics": {
+      "n": 23,
+      "pnl": 1011.2852472191252
+     },
+     "Politics": {
+      "n": 34,
+      "pnl": 3282.7415616838857
+     },
+     "Sports": {
+      "n": 244,
+      "pnl": 1928.8666750661414
+     }
+    }
+   },
+   "half_spread_4c": {
+    "roi_on_staked_ci95_event_bootstrap": [
+     -0.026932172094054973,
+     0.282478003739596
+    ],
+    "n_events": 159,
+    "n_positions": 167,
+    "total_pnl": 3735.005432567493,
+    "return_on_bankroll": 0.3735005432567493,
+    "total_staked": 29214.95614524192,
+    "roi_on_staked": 0.12784566281732354,
+    "hit_rate": 0.592814371257485,
+    "max_drawdown": -2220.291305632807,
+    "max_drawdown_pct_bankroll": -0.22202913056328072,
+    "per_bet_sharpe": 0.11132914142735559,
+    "by_category": {
+     "Politics": {
+      "n": 26,
+      "pnl": 2576.353510820099
+     },
+     "Sports": {
+      "n": 112,
+      "pnl": -1093.58412081531
+     }
+    }
+   }
+  },
+  "fade_longshots_lt15": {
+   "half_spread_0c": {
+    "roi_on_staked_ci95_event_bootstrap": [
+     -0.013508650337961043,
+     0.023579266399193277
+    ],
+    "n_events": 266,
+    "n_positions": 283,
+    "total_pnl": 344.40636768395814,
+    "return_on_bankroll": 0.034440636768395816,
+    "total_staked": 56600.0,
+    "roi_on_staked": 0.006084918156960391,
+    "hit_rate": 0.9752650176678446,
+    "max_drawdown": -613.4627334939885,
+    "max_drawdown_pct_bankroll": -0.06134627334939885,
+    "per_bet_sharpe": 0.03650025296336835,
+    "by_category": {
+     "Finance": {
+      "n": 37,
+      "pnl": -233.88089664473597
+     },
+     "Geopolitics": {
+      "n": 21,
+      "pnl": 253.60996796346632
+     },
+     "Politics": {
+      "n": 112,
+      "pnl": 588.9109597341887
+     },
+     "Sports": {
+      "n": 63,
+      "pnl": -477.59661690525763
+     }
+    }
+   },
+   "half_spread_1c": {
+    "roi_on_staked_ci95_event_bootstrap": [
+     -0.019366616663062518,
+     0.017291805272687897
+    ],
+    "n_events": 266,
+    "n_positions": 283,
+    "total_pnl": -1.750501254213475,
+    "return_on_bankroll": -0.00017505012542134752,
+    "total_staked": 56600.0,
+    "roi_on_staked": -3.092758399670451e-05,
+    "hit_rate": 0.9752650176678446,
+    "max_drawdown": -788.9605525530441,
+    "max_drawdown_pct_bankroll": -0.07889605525530441,
+    "per_bet_sharpe": -0.00018762087028813918,
+    "by_category": {
+     "Finance": {
+      "n": 37,
+      "pnl": -269.95637180692415
+     },
+     "Geopolitics": {
+      "n": 21,
+      "pnl": 216.4932009638933
+     },
+     "Politics": {
+      "n": 112,
+      "pnl": 444.34366960251594
+     },
+     "Sports": {
+      "n": 63,
+      "pnl": -557.4307752894466
+     }
+    }
+   },
+   "half_spread_2c": {
+    "roi_on_staked_ci95_event_bootstrap": [
+     -0.023584232790968263,
+     0.012748163167622558
+    ],
+    "n_events": 266,
+    "n_positions": 283,
+    "total_pnl": -244.1825752510362,
+    "return_on_bankroll": -0.024418257525103623,
+    "total_staked": 56600.0,
+    "roi_on_staked": -0.00431417977475329,
+    "hit_rate": 0.9752650176678446,
+    "max_drawdown": -895.308163598352,
+    "max_drawdown_pct_bankroll": -0.0895308163598352,
+    "per_bet_sharpe": -0.026438474886145372,
+    "by_category": {
+     "Finance": {
+      "n": 37,
+      "pnl": -290.84590633966695
+     },
+     "Geopolitics": {
+      "n": 21,
+      "pnl": 185.5126094292143
+     },
+     "Politics": {
+      "n": 112,
+      "pnl": 348.2238986280671
+     },
+     "Sports": {
+      "n": 63,
+      "pnl": -621.3187159140762
+     }
+    }
+   },
+   "half_spread_4c": {
+    "roi_on_staked_ci95_event_bootstrap": [
+     -0.029693206130056275,
+     0.0063506522614760344
+    ],
+    "n_events": 266,
+    "n_positions": 283,
+    "total_pnl": -606.8186069313732,
+    "return_on_bankroll": -0.06068186069313732,
+    "total_staked": 56600.0,
+    "roi_on_staked": -0.010721176800907653,
+    "hit_rate": 0.9752650176678446,
+    "max_drawdown": -1047.3497573294906,
+    "max_drawdown_pct_bankroll": -0.10473497573294906,
+    "per_bet_sharpe": -0.06680275085593727,
+    "by_category": {
+     "Finance": {
+      "n": 37,
+      "pnl": -327.66090932853865
+     },
+     "Geopolitics": {
+      "n": 21,
+      "pnl": 130.70167938979455
+     },
+     "Politics": {
+      "n": 112,
+      "pnl": 231.04504283531512
+     },
+     "Sports": {
+      "n": 63,
+      "pnl": -729.0462238577514
+     }
+    }
+   }
+  }
+ }
+}
