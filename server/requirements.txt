@@ -1,10 +1,14 @@
+# Minimum versions; tested on Python 3.13 (Linux) and 3.15 (macOS arm64) on 2026-12-07.
+# Exact pins broke on newer Pythons that lack wheels for older releases.
 # Runtime
-fastapi==0.165.2
-uvicorn==0.54.0
-httpx==0.29.0
-pydantic==2.13.5
-numpy==2.5.3
-pandas==3.0.5
-scikit-learn==1.9.1
+fastapi>=0.165.2
+uvicorn>=0.54
+httpx>=0.29
+pydantic>=2.13.5
+numpy>=2.5.3
+pandas>=3.0.5
+scikit-learn>=1.9.1
+# Research scripts (research/) and the feature-parity test import these
+requests>=2.32
 # Dev / test
-pytest==9.1.1
+pytest>=9.1

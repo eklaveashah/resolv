@@ -22,8 +22,10 @@
 
 ## Quick start
 
+Requires Python 3.11+ (tested on 3.13 and 3.15). On macOS, install it from python.org if `python3 --version` shows 3.9.
+
 ```bash
-pip install -r server/requirements.txt
+python3 -m venv .venv && .venv/bin/pip install -r server/requirements.txt
 ```
 
 ```bash
