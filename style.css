@@ -89,7 +89,7 @@ canvas{max-width:100%}
 .micro{margin-top:14px;font-size:12.5px;color:var(--faint);line-height:1.6}
 .fine{margin-top:24px;font-size:13px;color:var(--faint);line-height:1.7}
 .section-head{margin-bottom:46px}
-.band{padding:96px 0;position:relative}
+.band{padding:118px 0;position:relative}
 .h3{font-size:19px;margin-bottom:14px;letter-spacing:-.025em}
 
 /* ═══════════ HERO ═══════════ */
@@ -157,7 +157,7 @@ canvas{max-width:100%}
 .strip-item span{font-size:13.5px;color:var(--muted);line-height:1.5}
 
 /* ═══════════ SCENES ═══════════ */
-.scene{position:relative;height:230vh}
+.scene{position:relative;height:300vh}
 .scene-inner{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;
   overflow:hidden;padding:80px 28px}
 .scene-stage{width:min(880px,100%);position:relative}
@@ -447,7 +447,7 @@ footer{border-top:1px solid var(--line);padding:44px 0;background:var(--s1)}
   .rail-btn{border-bottom:1px solid var(--line)}
   .rail-btn:nth-child(3n){border-right:0}
   .band{padding:88px 0}
-  .scene{height:220vh}
+  .scene{height:280vh}
   .stage-panel{min-height:260px}
   .doc-hero{padding:128px 0 60px}
   .price-card{padding:30px}
@@ -473,7 +473,7 @@ footer{border-top:1px solid var(--line);padding:44px 0;background:var(--s1)}
   .stage-detail,.stage-panel,.proof-chart{padding:24px}
   .foot-inner{flex-direction:column;align-items:flex-start}
   .foot-legal{text-align:left}
-  .scene{height:200vh}
+  .scene{height:240vh}
   .scene-inner{padding:90px 20px 70px}
   .scene-stage canvas,.scene-stage.wide canvas{height:min(32vh,250px)}
   .hero{min-height:auto;padding:110px 0 70px}
@@ -1137,18 +1137,8 @@ body{font-optical-sizing:auto}
 .wait-note{margin:14px auto 0;max-width:460px;font-size:12.5px;color:var(--faint);line-height:1.6}
 .imp-row.imp-none{color:var(--muted);font-size:12.5px;line-height:1.5}
 
-/* Terminal preview: a real, dated screenshot */
-.term-shot{margin:28px 0 0;border:1px solid rgba(255,255,255,.08);border-radius:8px;overflow:hidden;background:#0b0d10}
-.term-shot img{display:block;width:100%;height:auto}
-.term-shot figcaption{padding:10px 14px;font-size:13px;opacity:.7;border-top:1px solid rgba(255,255,255,.08)}
-
-/* ============================================================
-   Dec 2026 polish: matched contracts, calmer rhythm, smoother motion
-   Motion is critically damped (no overshoot), transform/opacity only,
-   and collapses to a short cross-fade with prefers-reduced-motion.
-   ============================================================ */
+/* Live news section: contracts matched to each headline (feed from scripts/build_site_feed.py) */
 :root{--ease-out:cubic-bezier(.2,.8,.2,1)}
-html{scroll-behavior:smooth;scroll-padding-top:78px}
 .imp-match{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:start;opacity:0;transform:translateY(6px);
   animation:impIn .42s var(--ease-out) forwards;animation-delay:calc(var(--i,0) * 60ms)}
 @keyframes impIn{to{opacity:1;transform:none}}
@@ -1163,18 +1153,20 @@ html{scroll-behavior:smooth;scroll-padding-top:78px}
 .feed-row{transition:background .18s var(--ease-out),transform .18s var(--ease-out)}
 .feed-row:active{transform:scale(.995)}
 .feed-row.sel{box-shadow:inset 2px 0 0 var(--accent)}
-.tape-track{will-change:transform}
-.term-shot{transition:transform .5s var(--ease-out),box-shadow .5s var(--ease-out),border-color .5s var(--ease-out)}
-.term-shot:hover{transform:translateY(-4px);box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 1px rgba(77,181,255,.18);border-color:rgba(77,181,255,.25)}
-.term-shot img{transition:filter .5s var(--ease-out)}
-.nav{backdrop-filter:blur(16px) saturate(160%);-webkit-backdrop-filter:blur(16px) saturate(160%)}
-@media (max-width:720px){.band{padding:72px 0}.scene{height:200vh}}
 @media (prefers-reduced-motion:reduce){
-  html{scroll-behavior:auto}
   .imp-match{animation:none;opacity:1;transform:none}
-  .term-shot,.term-shot:hover{transform:none;transition:none}
 }
-@media (prefers-reduced-transparency:reduce){.nav{backdrop-filter:none;-webkit-backdrop-filter:none}}
 .imp-match .imp-q{font-family:var(--sans);font-size:13.5px;white-space:normal;overflow:visible;text-overflow:clip;text-transform:none;letter-spacing:0}
 .imp-match .imp-venue{padding-top:2px}
 .imp-match b.mono{white-space:nowrap}
+
+/* Hero: the newest matched headline, quietly cycling (real feed items only) */
+.hero-copy{min-width:0}
+.hero-wire{display:flex;align-items:center;gap:10px;margin-top:16px;max-width:min(560px,100%);min-width:0;min-height:20px;font-size:13px;color:var(--muted);text-decoration:none}
+.hero-wire[hidden]{display:none}
+.hero-wire .hw-label{flex:none;font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;color:var(--accent)}
+.hero-wire .hw-text{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;opacity:0;transform:translateY(4px);
+  transition:opacity .35s cubic-bezier(.2,.8,.2,1),transform .35s cubic-bezier(.2,.8,.2,1)}
+.hero-wire .hw-text.in{opacity:1;transform:none}
+.hero-wire:hover .hw-text{color:var(--text)}
+@media (prefers-reduced-motion:reduce){.hero-wire .hw-text{transition:none;transform:none}}

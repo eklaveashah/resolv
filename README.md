@@ -4,6 +4,8 @@
 
 ![Resolv terminal overview](docs/screenshots/terminal-overview.png)
 
+![Evidence graph](docs/screenshots/terminal-graph.png)
+
 > Captured 2026-12-07 with live data. Resolv is an analytics tool: it never places trades, and its model is labelled **experimental** because it has not beaten the market price on held-out data.
 
 ## What it does

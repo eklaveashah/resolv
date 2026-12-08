@@ -811,6 +811,25 @@ function sizeAll() { canvases.forEach(o => { o.size(); o.redraw && o.redraw(); }
     return { title, domain: String(a.domain || "source").slice(0, 80), url: safeUrl(a.url), ts, tone: toneOf(title), cat: categorize(title),
              official: !!a.official, links };
   };
+  /* Hero: one quiet line cycling through the newest real headlines that are matched to contracts. */
+  let hwTimer = null, hwIdx = 0;
+  function heroWire(list) {
+    const el = $("heroWire"), txt = $("heroWireText");
+    if (!el || !txt) return;
+    const linked = list.filter(a => a.links && a.links.length);
+    if (!linked.length) { el.hidden = true; return; }
+    el.hidden = false;
+    const show = () => {
+      const a = linked[hwIdx % linked.length]; hwIdx++;
+      txt.classList.remove("in");
+      setTimeout(() => {
+        txt.textContent = `${a.title} → ${a.links.length} contract${a.links.length > 1 ? "s" : ""} matched · ${a.domain}`;
+        void txt.offsetWidth; txt.classList.add("in");
+      }, RM ? 0 : 220);
+    };
+    clearInterval(hwTimer); show();
+    if (!RM && linked.length > 1) hwTimer = setInterval(show, 5200);
+  }
   const newest = (x, y) => (Number.isFinite(y.ts) ? y.ts : -1) - (Number.isFinite(x.ts) ? x.ts : -1);
 
   let lastRows = [], lastQuotes = null;   // what the tape shows if a later refresh fails
@@ -843,6 +862,7 @@ function sizeAll() { canvases.forEach(o => { o.size(); o.redraw && o.redraw(); }
         return;
       }
       selIdx = Math.min(selIdx, items.length - 1);
+      heroWire(items);
       /* markets first, so the impact panel renders against live rows */
       renderRows();
       const fr = $("feedRows"); fr.classList.add("wire-fresh"); clearTimeout(fr._wf); fr._wf = setTimeout(() => fr.classList.remove("wire-fresh"), 900);
@@ -884,7 +904,8 @@ function sizeAll() { canvases.forEach(o => { o.size(); o.redraw && o.redraw(); }
   let started = false;
   const start = () => { if (!started) { started = true; load(); } };
   const host = $("live");
-  if (host && "IntersectionObserver" in window) {
+  if (FEED_PROXY === FEED_STATIC) start();   // one shared, cached file: no rate limit to protect, so load at once
+  else if (host && "IntersectionObserver" in window) {
     const fo = new IntersectionObserver(es => { if (es[0].isIntersecting) { fo.disconnect(); start(); } }, { rootMargin: "300px" });
     fo.observe(host);
     setTimeout(start, 4000);
