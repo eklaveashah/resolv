@@ -53,7 +53,7 @@ class Settings:
 
     # Host headers the server answers to (defends a local server against DNS rebinding).
     allowed_hosts: tuple[str, ...] = tuple(
-        h.strip() for h in os.environ.get("RESOLV_ALLOWED_HOSTS", "localhost,127.0.0.1,[::1],testserver").split(",") if h.strip()
+        h.strip() for h in os.environ.get("RESOLV_ALLOWED_HOSTS", "localhost,127.0.0.1,[::1]").split(",") if h.strip()
     )
     # Optional shared secret for state-changing endpoints (watchlist, paper portfolio).
     # Unset => writes are only accepted from the loopback interface.

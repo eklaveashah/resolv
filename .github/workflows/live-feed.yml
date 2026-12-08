@@ -21,12 +21,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
+          persist-credentials: false   # the token is used only for the final push, not left on disk for the build
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
           cache: pip
-          cache-dependency-path: server/requirements.txt
-      - run: pip install -r server/requirements.txt
+          cache-dependency-path: server/requirements.lock
+      # Exact versions with hashes: a tampered or newly published package cannot run with this job's write token.
+      - run: pip install --require-hashes -r server/requirements.lock
       - name: Build feed.json
         run: python scripts/build_site_feed.py out/feed.json
       - name: Publish to the live-feed branch (one commit, replaced each run)

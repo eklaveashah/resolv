@@ -1,3 +1,51 @@
+# Security audit — 2026-12-08 (re-test)
+
+Scope: everything added since the first audit (website live feed + GitHub Action, evidence graph, redesigned
+terminal views, research analyst chat) plus a full re-run of the original checks. Own system, local instances only;
+no third-party system was attacked.
+
+Method:
+- Automated: `pip-audit` (no known vulnerabilities), `bandit` (only the accepted items S6/S10 below and a false
+  positive on a regex), secret-pattern scan of all git history and branches (nothing found; no `.env`, keys or
+  databases tracked).
+- Live attack suite (`httpx`, ~100 probes) against two instances: one on loopback, one bound to the network so a
+  non-loopback client could be tested: Host-header/DNS-rebinding, CSRF (foreign/null Origin, form and text/plain
+  posts, CORS preflight), remote writes with spoofed `X-Forwarded-For`/`Forwarded`, oversized and chunked bodies,
+  deeply nested JSON, path traversal (12 variants incl. encoded `..`, `.git`, `.env`, SQLite), input fuzzing of
+  every endpoint (out-of-range, NaN/Infinity, injection strings, unicode/NUL ids), prompt-injection question,
+  secret leakage in responses, security headers, rate limits, and 8 concurrent maximum-size simulations
+  (API stayed responsive: health answered in 10 ms).
+- XSS: the real website and the real terminal were loaded in Chromium with poisoned data (script/img/svg/iframe
+  payloads, `javascript:` URLs, attribute break-outs) injected into every external field (headlines, sources,
+  market titles, rules, linked markets, analyst sources). Result: nothing executed, no markup or `javascript:` link
+  was created, every payload rendered as text — on the public site, in workspace mode, and on the terminal's
+  news (both densities), screener, market (all tabs) and analyst views.
+- Code review: SQL (all 9 queries parameterised), outbound HTTP (HTTPS-only allowlist, no redirects), API-key
+  handling (never logged or returned), GitHub Actions (no untrusted interpolation into `run:`, no
+  `pull_request_target`, CI token read-only).
+
+| # | Severity | Finding | Status |
+|---|---|---|---|
+| T1 | Medium | **Body-size cap bypassed by chunked uploads.** The 64 KB cap only checked `Content-Length`; a chunked request has none, so a large body was read in full (reproduced with 2 MB). Memory-exhaustion vector. | **Fixed**: `BodyLimit` ASGI middleware counts bytes actually received and answers 413. Test `test_chunked_body_over_cap_rejected`. |
+| T2 | Medium | **Supply chain: live-feed workflow installed unpinned dependencies (`>=`) with a `contents: write` token**, and `actions/checkout` left the token in `.git/config` during the build. A compromised new release of any dependency could have pushed to the repository. | **Fixed**: `server/requirements.lock` (exact versions + SHA-256 hashes, `pip install --require-hashes`) used by both workflows and the Dockerfile; `persist-credentials: false`. Residual: actions are pinned by tag, not commit SHA. |
+| T3 | Low | **NaN/Infinity and out-of-range values caused HTTP 500** (Kelly, simulator, negative/huge `seed`, ragged correlation matrix, 23-digit position id). Root cause: numeric bounds don't reject NaN, and FastAPI's default 422 handler echoes the input, which can't be serialised as JSON. Generic error only — no stack trace leaked, server stayed up. | **Fixed**: `RequestModel` base (`allow_inf_nan=False`) for all request bodies; seed `0..2³²−1`; matrix shape checked; position id `1..2⁶²`; custom 422 handler that never echoes submitted values. Tests `test_nan_and_infinity_rejected_not_500`, `test_simulate_rejects_bad_seed_and_ragged_correlation`, `test_position_delete_rejects_out_of_range_id`. |
+| T4 | Low | **Content-Type check was a substring match**: `text/plain; x=application/json` (a CORS-"simple" type) passed as JSON. Not exploitable alone because browsers always send `Origin` on cross-site POSTs (rejected), but it weakened the CSRF defence-in-depth. | **Fixed**: MIME essence compared exactly. Test `test_write_guard_parses_content_type_essence`. |
+| T5 | Low | `testserver` (a test-only name) was in the default Host allowlist. | **Fixed**: removed from defaults; tests set it explicitly. Test `test_default_allowed_hosts_exclude_test_names`. |
+| T6 | Info | `Server: uvicorn` header disclosed the server software. | **Fixed**: `--no-server-header` in `scripts/run.sh` and the Dockerfile. |
+| T7 | Info | Reverse-proxy deployments: writes are allowed from loopback, so a proxy on the same host that does **not** set `X-Forwarded-For` would make every remote client look local. | **Documented**: behind any proxy, set `RESOLV_WRITE_TOKEN`. Spoofed forwarding headers from a remote client were tested and do not unlock writes. |
+
+Confirmed holding from the first audit: S1 DNS rebinding (5 hostile Host values → 400), S2 remote writes (403, incl. spoofed
+forwarding headers), S3 CSRF (foreign/null Origin → 403, form/text → 415, no CORS grant), S5 XSS (see above), S7 prompt
+injection (extractive mode answers from records only), S8 rate limits (analyst 429 after 12/min, simulator after 30/min),
+S9 path traversal (all 12 probes 404), S11 secrets, S12 dependencies.
+
+Re-run the live suite: start the server, then run the probes described above; unit/regression tests:
+`cd server && RESOLV_OFFLINE=1 python -m pytest tests -q` (72 tests). Regenerate the lock after changing
+`server/requirements.txt`:
+`pip-compile --generate-hashes --strip-extras --allow-unsafe -o server/requirements.lock server/requirements.txt`.
+
+---
+
 # Security audit — 2026-12-07
 
 Scope: this repository (service, terminal, research scripts, website) running locally. No testing was performed against third-party platforms beyond normal, paced use of their public APIs.

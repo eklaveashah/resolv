@@ -10,6 +10,7 @@ from urllib.parse import urlparse
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
+from pydantic import BaseModel, ConfigDict
 
 TERMINAL_CSP = (
     "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
@@ -19,6 +20,16 @@ TERMINAL_CSP = (
 
 MAX_BODY = 64 * 1024
 WRITE_PREFIXES = ("/api/watchlist", "/api/portfolio/positions")
+
+
+class RequestModel(BaseModel):
+    """Base for request bodies: NaN/Infinity are rejected (they slip past numeric bounds) and unknown keys are ignored."""
+    model_config = ConfigDict(allow_inf_nan=False)
+
+
+def _media_type(value: str) -> str:
+    """The MIME essence of a Content-Type header ("application/json; charset=utf-8" -> "application/json")."""
+    return value.split(";", 1)[0].strip().lower()
 
 
 def _is_loopback(host: str | None) -> bool:
@@ -47,7 +58,7 @@ class WriteGuard(BaseHTTPMiddleware):
             origin = request.headers.get("origin")
             if origin and (urlparse(origin).hostname or "").lower() not in self.allowed:
                 return JSONResponse({"error": "cross-origin write rejected"}, status_code=403)
-            if request.method == "POST" and "application/json" not in request.headers.get("content-type", ""):
+            if request.method == "POST" and _media_type(request.headers.get("content-type", "")) != "application/json":
                 return JSONResponse({"error": "JSON body required"}, status_code=415)
             if self.token:
                 if not hmac.compare_digest(request.headers.get("x-resolv-token", ""), self.token):
@@ -55,6 +66,56 @@ class WriteGuard(BaseHTTPMiddleware):
             elif not _is_loopback(request.client.host if request.client else None):
                 return JSONResponse({"error": "writes are disabled for non-local clients; set RESOLV_WRITE_TOKEN"}, status_code=403)
         return await call_next(request)
+
+
+class BodyLimit:
+    """Pure ASGI middleware enforcing MAX_BODY on the bytes actually received.
+
+    The Content-Length check alone is bypassed by chunked uploads (no Content-Length), which would
+    otherwise be buffered in full by the JSON parser."""
+
+    def __init__(self, app, limit: int = MAX_BODY):
+        self.app, self.limit = app, limit
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        seen = 0
+        too_big = False
+        replied = False
+
+        async def limited_receive():
+            nonlocal seen, too_big
+            msg = await receive()
+            if msg["type"] == "http.request":
+                seen += len(msg.get("body", b""))
+                if seen > self.limit:
+                    too_big = True
+                    raise _BodyTooLarge()
+            return msg
+
+        async def guarded_send(msg):
+            # Once the cap is hit, whatever the app answers (often a 400 from the JSON parser) becomes a 413.
+            nonlocal replied
+            if too_big:
+                if not replied:
+                    replied = True
+                    await JSONResponse({"error": "request body too large"}, status_code=413)(scope, receive, send)
+                return
+            await send(msg)
+
+        try:
+            await self.app(scope, limited_receive, guarded_send)
+        except Exception:
+            if not too_big:
+                raise
+            if not replied:
+                replied = True
+                await JSONResponse({"error": "request body too large"}, status_code=413)(scope, receive, send)
+
+
+class _BodyTooLarge(Exception):
+    pass
 
 
 class SecurityHeaders(BaseHTTPMiddleware):

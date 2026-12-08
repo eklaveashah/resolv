@@ -5,7 +5,7 @@ import time
 from typing import Literal
 
 import numpy as np
-from fastapi import HTTPException, Query, Request
+from fastapi import HTTPException, Path, Query, Request
 from pydantic import BaseModel, Field
 
 from ..quant import consistency, opportunity
@@ -14,7 +14,7 @@ from ..quant.montecarlo import Position, simulate
 from ..quant.risk import portfolio_risk, scenario
 from ..store import get_store
 from .app import MARKET_ID_RE, S, _get_market, app, market_out
-from .security import RateLimiter, client_key
+from .security import RateLimiter, RequestModel, client_key
 
 _analyst_rl = RateLimiter(limit=12, window_s=60)
 _sim_rl = RateLimiter(limit=30, window_s=60)
@@ -124,7 +124,7 @@ def opportunities(limit: int = Query(40, ge=1, le=200)):
 # ---------------------------------------------------------------------------------------
 # Quant tools
 # ---------------------------------------------------------------------------------------
-class KellyIn(BaseModel):
+class KellyIn(RequestModel):
     p: float = Field(..., ge=0, le=1, description="your probability of YES")
     market_id: str | None = Field(None, max_length=140)
     price: float | None = Field(None, gt=0, lt=1)
@@ -161,7 +161,7 @@ def quant_kelly(body: KellyIn):
     return out
 
 
-class SimPos(BaseModel):
+class SimPos(RequestModel):
     side: Literal["YES", "NO"]
     stake: float = Field(..., gt=0, le=1e7)
     entry_price: float = Field(..., gt=0, lt=1)
@@ -169,11 +169,11 @@ class SimPos(BaseModel):
     fee_per_contract: float = Field(0.0, ge=0, lt=0.5)
 
 
-class SimIn(BaseModel):
+class SimIn(RequestModel):
     positions: list[SimPos] = Field(..., min_length=1, max_length=50)
-    correlation: list[list[float]] | None = None
+    correlation: list[list[float]] | None = Field(None, max_length=50)
     n_paths: int = Field(50_000, ge=1000, le=200_000)
-    seed: int = 7
+    seed: int = Field(7, ge=0, le=2**32 - 1)
 
 
 @app.post("/api/quant/simulate")
@@ -183,6 +183,8 @@ def quant_simulate(body: SimIn, request: Request):
     n = len(body.positions)
     R = None
     if body.correlation is not None:
+        if len(body.correlation) != n or any(len(row) != n for row in body.correlation):
+            raise HTTPException(400, "correlation must be an n×n matrix with entries in [-1, 1]")
         R = np.array(body.correlation, dtype=float)
         if R.shape != (n, n) or not np.all(np.abs(R) <= 1):
             raise HTTPException(400, "correlation must be an n×n matrix with entries in [-1, 1]")
@@ -193,7 +195,7 @@ def quant_simulate(body: SimIn, request: Request):
 # ---------------------------------------------------------------------------------------
 # Paper portfolio
 # ---------------------------------------------------------------------------------------
-class PositionIn(BaseModel):
+class PositionIn(RequestModel):
     market_id: str = Field(..., max_length=140)
     side: Literal["YES", "NO"]
     stake: float = Field(..., gt=0, le=1e7)
@@ -238,12 +240,12 @@ def portfolio_add(body: PositionIn):
 
 
 @app.delete("/api/portfolio/positions/{pid}")
-def portfolio_remove(pid: int):
+def portfolio_remove(pid: int = Path(..., ge=1, le=2**62)):
     get_store().position_remove(pid)
     return {"ok": True}
 
 
-class ScenarioIn(BaseModel):
+class ScenarioIn(RequestModel):
     outcomes: dict[str, bool] = Field(..., max_length=200)
 
 
@@ -270,7 +272,7 @@ def model():
 # ---------------------------------------------------------------------------------------
 # Analyst
 # ---------------------------------------------------------------------------------------
-class AskIn(BaseModel):
+class AskIn(RequestModel):
     question: str = Field(..., min_length=3, max_length=500)
     market_id: str | None = Field(None, max_length=140)
 

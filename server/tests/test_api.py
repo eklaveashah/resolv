@@ -144,3 +144,57 @@ def test_one_per_event_keeps_top_market_of_each_event(client):
     d = client.get("/api/markets", params={"sort": "volume_24h", "one_per_event": "true"}).json()
     ids = [m["id"] for m in d["items"]]
     assert "polymarket:2" in ids and "polymarket:1" not in ids and d["total"] == 2
+
+
+# ---- regression tests from the 2026-12-08 security audit -------------------------------------
+def test_write_guard_parses_content_type_essence(client):
+    # "text/plain; x=application/json" is a CORS-safelisted (simple) type; it must not pass as JSON.
+    r = client.post("/api/watchlist", content=b'{"market_id":"kalshi:X"}', headers={"Content-Type": "text/plain; x=application/json"})
+    assert r.status_code == 415
+    r = client.post("/api/watchlist", content=b'{"market_id":"kalshi:X"}', headers={"Content-Type": "application/json; charset=utf-8"})
+    assert r.status_code != 415
+
+
+def test_chunked_body_over_cap_rejected(client):
+    def gen():
+        yield b'{"p":0.5,"x":"'
+        for _ in range(100):
+            yield b"A" * 1000
+        yield b'"}'
+    r = client.post("/api/quant/kelly", content=gen(), headers={"Content-Type": "application/json"})
+    assert r.status_code == 413
+
+
+@pytest.mark.parametrize("body", [
+    '{"p":NaN,"price":0.5,"bankroll":100}',
+    '{"p":0.5,"price":0.5,"bankroll":Infinity}',
+    '{"positions":[{"side":"YES","stake":Infinity,"entry_price":0.4,"prob":0.5}]}',
+])
+def test_nan_and_infinity_rejected_not_500(client, body):
+    path = "/api/quant/simulate" if "positions" in body else "/api/quant/kelly"
+    r = client.post(path, content=body, headers={"Content-Type": "application/json"})
+    assert r.status_code == 422
+
+
+def test_simulate_rejects_bad_seed_and_ragged_correlation(client):
+    pos = {"side": "YES", "stake": 1, "entry_price": 0.4, "prob": 0.5}
+    assert client.post("/api/quant/simulate", json={"positions": [pos], "seed": -5}).status_code == 422
+    r = client.post("/api/quant/simulate", json={"positions": [pos, pos], "correlation": [[1], [1, 1]]})
+    assert r.status_code == 400
+
+
+def test_position_delete_rejects_out_of_range_id(client):
+    assert client.request("DELETE", "/api/portfolio/positions/99999999999999999999999").status_code == 422
+    assert client.request("DELETE", "/api/portfolio/positions/0").status_code == 422
+
+
+def test_default_allowed_hosts_exclude_test_names():
+    import importlib, os
+    from resolv import config
+    old = os.environ.pop("RESOLV_ALLOWED_HOSTS", None)
+    try:
+        assert "testserver" not in importlib.reload(config).Settings().allowed_hosts
+    finally:
+        if old is not None:
+            os.environ["RESOLV_ALLOWED_HOSTS"] = old
+        importlib.reload(config)

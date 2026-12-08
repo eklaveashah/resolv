@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -26,7 +27,7 @@ from ..logging_setup import setup_logging
 from ..markets.service import MarketService
 from ..schema import Market
 from ..store import get_store
-from .security import RateLimiter, SecurityHeaders, WriteGuard, client_key
+from .security import BodyLimit, RateLimiter, RequestModel, SecurityHeaders, WriteGuard, client_key
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 setup_logging()
@@ -84,6 +85,7 @@ app.add_middleware(WriteGuard, allowed_hosts=settings.allowed_hosts, token=setti
 app.add_middleware(SecurityHeaders)
 if "*" not in settings.allowed_hosts:
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=[h.strip("[]") for h in settings.allowed_hosts] + list(settings.allowed_hosts))
+app.add_middleware(BodyLimit)
 app.add_middleware(CORSMiddleware, allow_origins=list(settings.cors_origins), allow_methods=["GET", "POST", "DELETE"],
                    allow_headers=["Content-Type"], allow_credentials=False, max_age=600)
 
@@ -322,7 +324,7 @@ def search(q: str = Query(..., min_length=1, max_length=120), limit: int = Query
 # ---------------------------------------------------------------------------------------
 # Watchlist
 # ---------------------------------------------------------------------------------------
-class WatchIn(BaseModel):
+class WatchIn(RequestModel):
     market_id: str = Field(..., max_length=140)
     note: str | None = Field(None, max_length=280)
 
@@ -388,6 +390,14 @@ def website_index():
 _term = Path(settings.terminal_dir)
 _term.mkdir(parents=True, exist_ok=True)
 app.mount("/terminal", StaticFiles(directory=str(_term), html=True), name="terminal")
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(request: Request, exc: RequestValidationError):
+    # Report where and why, but never echo the submitted values back (they may be huge, hostile, or
+    # not representable in JSON, e.g. NaN, which made the default handler fail with a 500).
+    detail = [{"type": e.get("type"), "loc": list(e.get("loc", ())), "msg": e.get("msg")} for e in exc.errors()]
+    return JSONResponse({"detail": detail}, status_code=422)
 
 
 @app.exception_handler(Exception)

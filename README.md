@@ -71,7 +71,7 @@ server/resolv/          Python service (FastAPI)
   forecast/             model inference + artifacts/model.json
   analyst/              research analyst (extractive / Claude)
   api/                  HTTP API, security middleware
-server/tests/           63 offline tests (math, parsers, API contracts, security)
+server/tests/           72 offline tests (math, parsers, API contracts, security)
 terminal/               terminal UI (dependency-free ES modules, no build step)
 research/               data acquisition, dataset build, evaluation, backtest, reports
 data/raw, data/processed  research data (gitignored; regenerate with research/)
