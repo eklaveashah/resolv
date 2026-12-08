@@ -153,7 +153,11 @@ export function render(root) {
     }
     placeRing(S.nodes.filter((n) => n.kind === "name"), 470, (n) => neighbors(n, ["contract"]), meanAngle, 0.07);
     const hls = S.nodes.filter((n) => n.kind === "headline");
-    placeRing(hls, 260, (n) => neighbors(n, ["contract"]), meanAngle, 0.055, [150, 260, 360]);
+    // Recency rings: newest third innermost, oldest third outermost.
+    const byAge = [...hls].sort((a, b) => (b.ts || 0) - (a.ts || 0));
+    const third = Math.ceil(byAge.length / 3) || 1;
+    [[byAge.slice(0, third), 150], [byAge.slice(third, 2 * third), 260], [byAge.slice(2 * third), 360]].forEach(([ring, r]) =>
+      placeRing(ring, r, (n) => neighbors(n, ["contract"]), meanAngle, 0.09 * 260 / r));
   }
 
   function placeRing(ns, r, nbrs, meanAngle, minGap, radii) {
@@ -221,7 +225,7 @@ export function render(root) {
     canvas.getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0);
   }
   const visibleNodes = () => S.nodes.filter(isVisible);
-  function bounds(ns, pad = S.layout === "orbit" ? 250 : 80) {
+  function bounds(ns, pad = S.layout === "orbit" ? 310 : 80) {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     ns.forEach((n) => { x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y); x1 = Math.max(x1, n.x); y1 = Math.max(y1, n.y); });
     return { x0: x0 - pad, y0: y0 - pad, x1: x1 + pad, y1: y1 + pad };
@@ -314,58 +318,115 @@ export function render(root) {
       moving = !done;
     }
     draw(now);
-    if (moving || now < S.animUntil || S.pulses.length) raf = requestAnimationFrame(frame);
+    // draw() may already have scheduled the next frame (via kick); never run two loops at once.
+    if (!raf && (moving || now < S.animUntil || S.pulses.length)) raf = requestAnimationFrame(frame);
   }
 
   function draw(now = performance.now()) {
     if (!S.W || !S.nodes.length) return;
     const g = canvas.getContext("2d");
     g.clearRect(0, 0, S.W, S.H);
-    const k = S.cam.k, focus = focusSet(), anyQ = !!S.q;
-    const alphaOf = (n) => (focus ? (focus.has(n.id) ? 1 : 0.1) : anyQ ? (matches(n) ? 1 : 0.1) : 1);
+    const k = S.cam.k, rel = k / S.fitK, anyQ = !!S.q;
+    // Focus fades in and out (~200 ms) instead of snapping: everything outside it recedes.
+    const fs = focusSet();
+    if (fs) S.fadeSet = fs;
+    const dt = Math.min(64, now - (S.lastDraw || now)); S.lastDraw = now;
+    const target = fs ? 1 : 0;
+    S.fade = (S.fade || 0) + (target - (S.fade || 0)) * Math.min(1, dt / 70);
+    if (Math.abs(target - S.fade) > 0.01) kick(80); else S.fade = target;
+    const focus = S.fade > 0.01 ? S.fadeSet : null;
+    const dim = 1 - 0.9 * S.fade;
+    const alphaOf = (n) => (focus ? (focus.has(n.id) ? 1 : dim) : anyQ ? (matches(n) ? 1 : 0.12) : 1);
+    const inFocus = (n) => !!(focus && focus.has(n.id));
     g.save();
     g.translate(S.W / 2, S.H / 2); g.scale(k, k); g.translate(-S.cam.x, -S.cam.y);
-    // orbit decorations
+
+    // ---- orbit backdrop: a soft core, faint guide rings and topic sectors ----
     if (S.layout === "orbit") {
+      const core = g.createRadialGradient(0, 0, 0, 0, 0, 420);
+      core.addColorStop(0, "rgba(77,139,224,.12)"); core.addColorStop(1, "rgba(77,139,224,0)");
+      g.fillStyle = core; g.beginPath(); g.arc(0, 0, 420, 0, 7); g.fill();
       g.lineWidth = 1 / k;
-      [150, 260, 360, 470, 800, R_RIM].forEach((r, i) => { g.strokeStyle = i === 5 ? "rgba(255,255,255,.06)" : "rgba(255,255,255,.025)"; g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke(); });
-      for (const s of S.sectors || []) {
-        if (S.topic && s.topic !== S.topic) continue;
-        g.strokeStyle = tcol(s.topic); g.globalAlpha = 0.55; g.lineWidth = 4 / Math.sqrt(k);
-        g.beginPath(); g.arc(0, 0, R_RIM + 128, s.a0, Math.max(s.a0 + 0.01, s.a1)); g.stroke(); g.globalAlpha = 1;
-        const am = (s.a0 + s.a1) / 2, lx = Math.cos(am) * (R_RIM + 158), ly = Math.sin(am) * (R_RIM + 158);
-        g.fillStyle = tcol(s.topic); g.font = `600 ${13 / Math.sqrt(k)}px ${css("--mono")}`; g.textAlign = "center"; g.textBaseline = "middle";
-        if (s.a1 - s.a0 > 0.12) g.fillText(s.topic.toUpperCase(), lx, ly);
+      for (const r of [150, 260, 360, 470, 800]) { g.strokeStyle = "rgba(255,255,255,.035)"; g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke(); }
+      g.strokeStyle = "rgba(255,255,255,.07)"; g.beginPath(); g.arc(0, 0, R_RIM, 0, 7); g.stroke();
+      const counts = {};
+      for (const n of S.nodes) if (n.kind === "contract") counts[n.topic] = (counts[n.topic] || 0) + 1;
+      for (const s2 of S.sectors || []) {
+        if (S.topic && s2.topic !== S.topic) continue;
+        const span = Math.max(0.01, s2.a1 - s2.a0);
+        g.globalAlpha = focus ? dim * 0.8 + 0.2 * (1 - S.fade) : 0.7;
+        g.strokeStyle = tcol(s2.topic); g.lineWidth = 3 / k; g.lineCap = "round";
+        g.beginPath(); g.arc(0, 0, R_RIM + 128, s2.a0 + 0.006, s2.a0 + span - 0.006); g.stroke(); g.lineCap = "butt";
+        if (span > 0.18) {
+          const am = s2.a0 + span / 2, lr = R_RIM + 160 + 12 / k;
+          g.save(); g.translate(Math.cos(am) * lr, Math.sin(am) * lr);
+          g.fillStyle = tcol(s2.topic); g.font = `600 ${12.5 / k}px ${css("--sans")}`; g.textAlign = "center"; g.textBaseline = "middle";
+          g.fillText(s2.topic, 0, 0);
+          g.fillStyle = "rgba(154,164,174,.8)"; g.font = `500 ${10.5 / k}px ${css("--mono")}`;
+          g.fillText(String(counts[s2.topic] || 0), 0, 15 / k);
+          g.restore();
+        }
       }
-      g.textAlign = "left"; g.textBaseline = "alphabetic";
-      g.fillStyle = "rgba(77,139,224,.07)"; g.beginPath(); g.arc(0, 0, 370, 0, 7); g.fill();
+      g.globalAlpha = 1;
+      // ring guides: what each layer is (only when looking at the whole board)
+      if (!focus && rel < 1.9) {
+        const guide = [[150, "Newest headlines"], [360, "Older headlines"], [470, "Shared names"], [800, "Event families"], [R_RIM, "Contracts · bar = price"]];
+        g.font = `500 ${10 / k}px ${css("--mono")}`; g.textAlign = "center"; g.textBaseline = "middle";
+        for (const [r, t] of guide) {
+          const y = r + 9 / k, w = g.measureText(t.toUpperCase()).width + 12 / k;
+          g.fillStyle = "rgba(7,9,11,.82)"; g.fillRect(-w / 2, y - 7 / k, w, 14 / k);
+          g.fillStyle = "rgba(154,164,174,.55)"; g.fillText(t.toUpperCase(), 0, y);
+        }
+        g.textAlign = "left"; g.textBaseline = "alphabetic";
+      }
     }
-    // edges
+
+    // ---- edges ----
+    const pairPath = (e) => {
+      // In orbit, cross-venue pairs travel just outside the rim instead of cutting through the core.
+      const R = R_RIM + 52;
+      let a0 = Math.atan2(e.a.y, e.a.x), a1 = Math.atan2(e.b.y, e.b.x);
+      let d = a1 - a0; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+      g.moveTo(e.a.x, e.a.y); g.lineTo(Math.cos(a0) * R, Math.sin(a0) * R);
+      g.arc(0, 0, R, a0, a0 + d, d < 0); g.lineTo(e.b.x, e.b.y);
+      return a0 + d / 2;
+    };
     for (const e of S.edges) {
       if (!isVisible(e.a) || !isVisible(e.b)) continue;
       if (S.hiddenKinds.has("pair") && e.kind === "pair") continue;
-      const al = Math.min(alphaOf(e.a), alphaOf(e.b));
-      const strong = focus && al === 1;
-      // Relevance links and name edges recede until something is focused, so the board stays legible.
-      g.globalAlpha = al * (e.kind === "member" ? 0.5 : e.kind === "link" ? (strong ? 0.9 : focus ? 0 : 0.07) : e.kind === "pair" ? 0.95 : (strong ? 0.7 : focus ? 0 : 0.1));
-      g.lineWidth = (e.kind === "pair" ? 1.8 : e.kind === "link" ? 0.6 + 2.2 * (e.score || 0) : 0.8) / k;
+      const both = inFocus(e.a) && inFocus(e.b);
+      let al;
+      if (e.kind === "link" || e.kind === "name") {
+        if (!both) continue;                                  // relevance and name links appear only in focus
+        al = S.fade * (e.kind === "link" ? 0.9 : 0.65);
+      } else if (e.kind === "member") al = focus ? (both ? 0.75 : 0.3 * dim) : (anyQ ? 0.12 : 0.32);
+      else al = focus ? (both ? 0.95 : 0.35 * dim) : (anyQ ? 0.15 : 0.6);
+      if (al < 0.01) continue;
+      g.globalAlpha = al;
+      g.lineWidth = (e.kind === "pair" ? 1.5 : e.kind === "link" ? 0.8 + 2.4 * (e.score || 0) : e.kind === "member" ? 0.9 : 1) / k;
       g.setLineDash(e.kind === "link" ? [6 / k, 5 / k] : e.kind === "name" ? [1.5 / k, 4 / k] : []);
-      g.strokeStyle = e.kind === "member" ? tcol(e.a.topic) : e.kind === "pair" ? css("--model") : e.kind === "name" ? css("--entity") : "#b9c3cc";
-      g.beginPath(); g.moveTo(e.a.x, e.a.y);
-      if (S.layout === "orbit" && e.kind !== "member") g.quadraticCurveTo((e.a.x + e.b.x) * 0.3, (e.a.y + e.b.y) * 0.3, e.b.x, e.b.y);
-      else g.lineTo(e.b.x, e.b.y);
+      g.strokeStyle = e.kind === "member" ? tcol(e.a.topic) : e.kind === "pair" ? css("--model") : e.kind === "name" ? "#a9b3bd" : "#c9d3dd";
+      g.beginPath();
+      let mid = null;
+      if (e.kind === "pair" && S.layout === "orbit" && e.a.a != null && e.b.a != null) mid = pairPath(e);
+      else {
+        g.moveTo(e.a.x, e.a.y);
+        if (S.layout === "orbit" && e.kind !== "member") g.quadraticCurveTo((e.a.x + e.b.x) * 0.3, (e.a.y + e.b.y) * 0.3, e.b.x, e.b.y);
+        else g.lineTo(e.b.x, e.b.y);
+      }
       g.stroke();
-      if (e.kind === "pair" && k > 0.5 && al === 1) {
-        g.setLineDash([]); g.fillStyle = css("--model"); g.font = `600 ${11 / k}px ${css("--mono")}`;
-        g.fillText(`Δ${(e.gap * 100).toFixed(1)}`, (e.a.x + e.b.x) / 2 + 4 / k, (e.a.y + e.b.y) / 2 - 4 / k);
+      if (e.kind === "pair" && (both || rel > 2.2)) {
+        g.setLineDash([]); g.fillStyle = css("--model"); g.font = `600 ${11 / k}px ${css("--mono")}`; g.textAlign = "center";
+        const [tx, ty] = mid != null ? [Math.cos(mid) * (R_RIM + 52 + 14 / k), Math.sin(mid) * (R_RIM + 52 + 14 / k)] : [(e.a.x + e.b.x) / 2, (e.a.y + e.b.y) / 2];
+        g.fillText(`Δ${(e.gap * 100).toFixed(1)}¢`, tx, ty); g.textAlign = "left";
       }
     }
     g.setLineDash([]); g.globalAlpha = 1;
-    // pulses (headline → contract)
-    const tnow = now;
-    S.pulses = S.pulses.filter((p) => tnow - p.t0 < p.ms);
+
+    // ---- pulses (headline → contract) ----
+    S.pulses = S.pulses.filter((p) => now - p.t0 < p.ms);
     for (const p of S.pulses) {
-      const t = ((tnow - p.t0) % 1400) / 1400;
+      const t = ((now - p.t0) % 1400) / 1400;
       const e = p.e, cx = S.layout === "orbit" ? (e.a.x + e.b.x) * 0.3 : (e.a.x + e.b.x) / 2, cy = S.layout === "orbit" ? (e.a.y + e.b.y) * 0.3 : (e.a.y + e.b.y) / 2;
       const [from, to] = e.a.kind === "headline" ? [e.a, e.b] : [e.b, e.a];
       const x = (1 - t) * (1 - t) * from.x + 2 * (1 - t) * t * cx + t * t * to.x, y = (1 - t) * (1 - t) * from.y + 2 * (1 - t) * t * cy + t * t * to.y;
@@ -373,25 +434,36 @@ export function render(root) {
       g.beginPath(); g.arc(x, y, 4.5 / Math.sqrt(k), 0, 7); g.fill(); g.shadowBlur = 0;
       if (t > 0.9) { g.strokeStyle = css("--news"); g.lineWidth = 2 / k; g.beginPath(); g.arc(to.x, to.y, 16 + (t - 0.9) * 120, 0, 7); g.stroke(); }
     }
-    // price bars outside the rim (orbit)
+
+    // ---- price bars outside the rim (orbit): thin, soft, coloured by topic ----
     if (S.layout === "orbit") {
+      g.lineCap = "round";
       for (const n of S.nodes) {
         if (n.kind !== "contract" || !isVisible(n)) continue;
-        g.globalAlpha = alphaOf(n) * 0.85; g.strokeStyle = tcol(n.topic); g.lineWidth = 3.2;
-        const r0 = R_RIM + 18, r1 = r0 + Math.max(2, (n.prob || 0) * 92);
+        g.globalAlpha = alphaOf(n) * (inFocus(n) ? 0.95 : 0.5);
+        g.strokeStyle = tcol(n.topic); g.lineWidth = Math.max(1.6, 2.2 / Math.sqrt(k));
+        const r0 = R_RIM + 18, r1 = r0 + Math.max(3, (n.prob || 0) * 90);
         g.beginPath(); g.moveTo(Math.cos(n.a) * r0, Math.sin(n.a) * r0); g.lineTo(Math.cos(n.a) * r1, Math.sin(n.a) * r1); g.stroke();
       }
-      g.globalAlpha = 1;
+      g.lineCap = "butt"; g.globalAlpha = 1;
     }
-    // nodes
+
+    // ---- nodes ----
     for (const n of S.nodes) {
       if (!isVisible(n)) continue;
-      const al = alphaOf(n); g.globalAlpha = al;
-      const sel = S.sel === n, hov = S.hover === n;
-      if (n.kind === "contract") drawRing(g, n, k, sel || hov);
-      else if (n.kind === "event") drawHex(g, n, k, sel || hov);
-      else if (n.kind === "headline") drawSquare(g, n, k, sel || hov);
-      else if (n.kind === "name") drawDiamond(g, n, k, sel || hov);
+      g.globalAlpha = alphaOf(n);
+      const hi = S.sel === n || S.hover === n;
+      if (n.kind === "contract") drawRing(g, n, k, hi, now);
+      else if (n.kind === "event") drawHex(g, n, k, hi);
+      else if (n.kind === "headline") drawSquare(g, n, k, hi);
+      else if (n.kind === "name") drawDiamond(g, n, k, hi);
+    }
+    if (S.sel && isVisible(S.sel)) {
+      // a slow breathing halo on the selection, so it is easy to find again
+      const r = (S.sel.r || 10) + 9 + Math.sin(now / 420) * 2.5;
+      g.globalAlpha = 0.55; g.strokeStyle = css("--accent"); g.lineWidth = 1.4 / k;
+      g.beginPath(); g.arc(S.sel.x, S.sel.y, r, 0, 7); g.stroke();
+      kick(120);
     }
     g.globalAlpha = 1;
     g.restore();
@@ -452,21 +524,28 @@ export function render(root) {
   }
 
   function drawRing(g, n, k, hi) {
-    const r = 9 + Math.min(6, Math.log10(1 + (n.vol || 0)) * 0.9);
+    // sized to the rim spacing (~16 units per contract) so neighbouring rings never overlap
+    const r = 6 + Math.min(1.8, Math.log10(1 + (n.vol || 0)) * 0.3);
     n.r = r;
-    g.fillStyle = css("--bg-2"); g.beginPath(); g.arc(n.x, n.y, r, 0, 7); g.fill();
-    g.lineWidth = 2.4; g.strokeStyle = "rgba(255,255,255,.09)"; g.beginPath(); g.arc(n.x, n.y, r - 1.5, 0, 7); g.stroke();
-    g.strokeStyle = n.play ? css("--entity") : tcol(n.topic);
-    g.beginPath(); g.arc(n.x, n.y, r - 1.5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (n.prob || 0)); g.stroke();
+    const col = n.play ? css("--entity") : tcol(n.topic);
+    if (k * r < 5 && !hi) {
+      // level of detail: far away, a contract is a calm dot in its topic colour
+      g.fillStyle = col; g.beginPath(); g.arc(n.x, n.y, r * 0.55, 0, 7); g.fill();
+    } else {
+      g.fillStyle = css("--bg-2"); g.beginPath(); g.arc(n.x, n.y, r, 0, 7); g.fill();
+      g.lineWidth = 2.4; g.strokeStyle = "rgba(255,255,255,.09)"; g.beginPath(); g.arc(n.x, n.y, r - 1.5, 0, 7); g.stroke();
+      g.strokeStyle = col; g.lineCap = "round";
+      g.beginPath(); g.arc(n.x, n.y, r - 1.5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.01, n.prob || 0)); g.stroke(); g.lineCap = "butt";
+      if (k * r > 13) {
+        g.fillStyle = "#e9ebee"; g.font = `600 ${Math.max(6, r * 0.78)}px ${css("--mono")}`; g.textAlign = "center"; g.textBaseline = "middle";
+        g.fillText(String(Math.round((n.prob || 0) * 100)), n.x, n.y + 0.5); g.textAlign = "left"; g.textBaseline = "alphabetic";
+      }
+    }
     const fam = n.event && S.data.families[n.event];
     if (fam && fam.status === "crossed" && fam.checks.some((c) => c.harder === n.id || c.easier === n.id)) {
       g.strokeStyle = css("--warn"); g.lineWidth = 1.6; g.setLineDash([3, 2]); g.beginPath(); g.arc(n.x, n.y, r + 4, 0, 7); g.stroke(); g.setLineDash([]);
     }
-    if (hi) { g.strokeStyle = css("--accent"); g.lineWidth = 2 / k + 1; g.beginPath(); g.arc(n.x, n.y, r + 6, 0, 7); g.stroke(); }
-    if (k * r > 13) {
-      g.fillStyle = "#e9ebee"; g.font = `600 ${Math.max(6, r * 0.78)}px ${css("--mono")}`; g.textAlign = "center"; g.textBaseline = "middle";
-      g.fillText(String(Math.round((n.prob || 0) * 100)), n.x, n.y + 0.5); g.textAlign = "left"; g.textBaseline = "alphabetic";
-    }
+    if (hi) { g.strokeStyle = css("--accent"); g.lineWidth = 2 / k + 1; g.beginPath(); g.arc(n.x, n.y, r + 5, 0, 7); g.stroke(); }
   }
   function drawHex(g, n, k, hi) {
     const r = 14 + Math.min(8, n.n * 0.6); n.r = r;
@@ -479,11 +558,14 @@ export function render(root) {
     if (hi) { g.strokeStyle = css("--accent"); g.lineWidth = 1.5; g.beginPath(); g.arc(n.x, n.y, r + 6, 0, 7); g.stroke(); }
   }
   function drawSquare(g, n, k, hi) {
-    const s = 8; n.r = s + 2;
-    g.fillStyle = css("--news"); g.globalAlpha *= 0.95;
-    g.fillRect(n.x - s, n.y - s, s * 2, s * 2);
-    if (n.official) { g.strokeStyle = css("--warn"); g.lineWidth = 1.6; g.strokeRect(n.x - s - 2.5, n.y - s - 2.5, s * 2 + 5, s * 2 + 5); }
-    if (hi) { g.strokeStyle = css("--accent"); g.lineWidth = 2; g.strokeRect(n.x - s - 5, n.y - s - 5, s * 2 + 10, s * 2 + 10); }
+    const links = (S.adj.get(n.id) || []).filter((e) => e.kind === "link").length;
+    const s2 = 5 + Math.min(6, links) * 0.9; n.r = s2 + 2;
+    const col = n.official ? css("--warn") : css("--news");
+    g.shadowColor = col; g.shadowBlur = hi ? 18 : 8;
+    g.fillStyle = col;
+    g.beginPath(); g.roundRect(n.x - s2, n.y - s2, s2 * 2, s2 * 2, Math.min(3, s2 * 0.35)); g.fill();
+    g.shadowBlur = 0;
+    if (hi) { g.strokeStyle = css("--accent"); g.lineWidth = 2 / k + 0.8; g.beginPath(); g.roundRect(n.x - s2 - 5, n.y - s2 - 5, s2 * 2 + 10, s2 * 2 + 10, 4); g.stroke(); }
   }
   function drawDiamond(g, n, k, hi) {
     const s = 9; n.r = s;
@@ -653,8 +735,8 @@ export function render(root) {
 
   // ---------- legend ----------
   function paintLegend() {
-    const kinds = [["contract", "Contracts", "ring: arc = price"], ["event", "Events", "hexagon: venue's family"], ["headline", "Headlines", "square: gold frame = official"],
-      ["name", "Names", "diamond: shared entity"], ["pair", "Cross-venue", "teal: unverified pair"]];
+    const kinds = [["contract", "Contracts", "dot or ring in topic colour; ring arc and outer bar = price"], ["event", "Events", "hexagon: venue's family"], ["headline", "Headlines", "square: blue = outlet, gold = official; bigger = more links; inner rings = newer"],
+      ["name", "Names", "diamond: shared entity"], ["pair", "Cross-venue", "teal arc outside the rim: unverified pair"]];
     const row = (on, label, hint, onclick, swatch) => h("button", { type: "button", class: `gx-leg ${on ? "" : "off"}`, onclick, "aria-pressed": String(on), title: hint || label },
       swatch, h("span", null, label));
     const toggle = h("button", { type: "button", class: "gx-leg-toggle", "aria-expanded": String(!S.legendClosed),
